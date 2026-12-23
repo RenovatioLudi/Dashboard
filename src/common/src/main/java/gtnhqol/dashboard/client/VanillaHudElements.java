@@ -166,9 +166,11 @@ public final class VanillaHudElements {
             case "boss_health":
                 return !((BossOverlayAccessor) (Object) Compat.bossOverlay()).dashboard$events().isEmpty();
             case StackedRows.HEALTH:
-            case StackedRows.ARMOR:
-            case StackedRows.AIR:
                 return survival;
+            case StackedRows.ARMOR:
+                return survival && player.getArmorValue() > 0;
+            case StackedRows.AIR:
+                return survival && isAirShowing(player);
             case StackedRows.FOOD:
                 return survival && mountHearts() == 0;
             case StackedRows.MOUNT_HEALTH:
@@ -176,6 +178,10 @@ public final class VanillaHudElements {
             default:
                 return true;
         }
+    }
+
+    private static boolean isAirShowing(LocalPlayer player) {
+        return player.isEyeInFluid(FluidTags.WATER) || player.getAirSupply() < player.getMaxAirSupply();
     }
 
     /**
@@ -191,7 +197,7 @@ public final class VanillaHudElements {
         vanilla.maxHealth = Math.max((float) player.getAttributeValue(Attributes.MAX_HEALTH), Mth.ceil(player.getHealth()));
         vanilla.armor = player.getArmorValue();
         vanilla.mountHearts = mountHearts();
-        vanilla.air = player.isEyeInFluid(FluidTags.WATER) || player.getAirSupply() < player.getMaxAirSupply();
+        vanilla.air = isAirShowing(player);
         StackedRows.measureVanilla(vanilla, part -> {
             HudElement element = HudRegistry.getElement("minecraft:" + part);
             return element != null && !HudLayout.isVisible(element);
@@ -444,9 +450,9 @@ public final class VanillaHudElements {
         int alpha = (int) (255 * (options.chatOpacity().get() * 0.9 + 0.1));
         int background = (int) (255 * options.textBackgroundOpacity().get()) << 24;
         String advancement = "§a[" + Compat.translate("advancements.story.mine_stone.title") + "]§r";
-        String[] messages = { "§e" + Compat.translate("multiplayer.player.joined", "Steve"),
+        String[] messages = { Compat.translate("chat.type.advancement.task", "Alex", advancement),
                 "§e" + Compat.translate("multiplayer.player.joined", "Alex"),
-                Compat.translate("chat.type.advancement.task", "Alex", advancement) };
+                "§e" + Compat.translate("multiplayer.player.joined", "Steve") };
         int count = Math.min(messages.length, getChatLineCount());
 
         draw.push();
@@ -582,7 +588,7 @@ public final class VanillaHudElements {
                     break;
                 case StackedRows.AIR:
                     if (full || half) {
-                        drawIcon(draw, full ? "hud/air" : "hud/air_bursting", full ? 16 : 25, 18, x, y);
+                        drawIcon(draw, "hud/air", 16, 18, x, y);
                     }
                     break;
                 default:

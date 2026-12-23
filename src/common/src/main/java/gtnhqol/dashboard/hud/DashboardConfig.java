@@ -4,7 +4,6 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.io.File;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import org.slf4j.LoggerFactory;
@@ -48,6 +47,7 @@ public final class DashboardConfig {
                 }
             } catch (Exception e) {
                 LoggerFactory.getLogger("dashboard").error("Failed to load {}, using defaults", file, e);
+                SettingsFiles.keepCopy(file);
             }
         }
         return new DashboardConfig();
@@ -56,10 +56,7 @@ public final class DashboardConfig {
     public static void save() {
         File file = file();
         try {
-            Files.createDirectories(file.getParentFile().toPath());
-            try (Writer writer = Files.newBufferedWriter(file.toPath(), StandardCharsets.UTF_8)) {
-                GSON.toJson(get(), writer);
-            }
+            SettingsFiles.write(file, writer -> GSON.toJson(get(), writer));
         } catch (Exception e) {
             LoggerFactory.getLogger("dashboard").error("Failed to save {}", file, e);
         }

@@ -538,12 +538,7 @@ public final class HudLayout {
     private static void write() {
         File file = getFile(loadedLayout);
         try {
-            Files.createDirectories(
-                file.getParentFile()
-                    .toPath());
-            try (Writer writer = Files.newBufferedWriter(file.toPath(), StandardCharsets.UTF_8)) {
-                writeStates(states, writer);
-            }
+            SettingsFiles.write(file, writer -> writeStates(states, writer));
             changed = false;
         } catch (Exception e) {
             LoggerFactory.getLogger("dashboard").error("Failed to save the HUD layout to {}", file, e);
@@ -578,6 +573,7 @@ public final class HudLayout {
                 }
             } catch (Exception e) {
                 LoggerFactory.getLogger("dashboard").error("Failed to load the HUD layout from {}, using defaults", file, e);
+                SettingsFiles.keepCopy(file);
             }
         }
         return new LinkedHashMap<>();

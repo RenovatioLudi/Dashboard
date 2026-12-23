@@ -58,6 +58,12 @@ final class NeoForgeHud {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, NeoForgeHud::after);
     }
 
+    /** Not in creative or spectator, where no rows are drawn and the stack's height says nothing about them. */
+    private static boolean hasRows() {
+        var gameMode = Minecraft.getInstance().gameMode;
+        return gameMode != null && gameMode.canHurtPlayer();
+    }
+
     /** How high the stack of rows is on the part's side of the hotbar. */
     private static int height(String part) {
         boolean left = part.equals(StackedRows.HEALTH) || part.equals(StackedRows.ARMOR);
@@ -74,7 +80,7 @@ final class NeoForgeHud {
         if (part == null) {
             return;
         }
-        if (StackedRows.isRow(part)) {
+        if (StackedRows.isRow(part) && hasRows()) {
             StackedRows.before(part, height(part));
         } else if (part.equals("item_name") || part.equals("action_bar")) {
             StackedRows.setTallest(Math.max(height(StackedRows.HEALTH), height(StackedRows.FOOD)));
@@ -93,7 +99,7 @@ final class NeoForgeHud {
         if (part == null) {
             return;
         }
-        if (StackedRows.isRow(part)) {
+        if (StackedRows.isRow(part) && hasRows()) {
             StackedRows.after(part, height(part));
         }
         Hud.end(new Draw(e.getGuiGraphics()), part);

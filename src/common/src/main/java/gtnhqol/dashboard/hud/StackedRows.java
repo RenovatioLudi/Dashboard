@@ -29,15 +29,20 @@ public final class StackedRows {
 
     private static final class Row {
 
-        private int heightBefore = FIRST_HEIGHT;
+        private int heightBefore;
         /** How much taller the stack got from this row. */
         private int growth = ROW_HEIGHT;
         /** How far below its usual place vanilla has to draw, for the hidden rows under it. */
         private int shift;
+
+        /** Until it was drawn once, a row sits where it usually does: armor and air on the second line. */
+        private Row(String part) {
+            heightBefore = ARMOR.equals(part) || AIR.equals(part) ? FIRST_HEIGHT + ROW_HEIGHT : FIRST_HEIGHT;
+        }
     }
 
     private static Row row(String part) {
-        return ROWS.computeIfAbsent(part, p -> new Row());
+        return ROWS.computeIfAbsent(part, Row::new);
     }
 
     public static boolean isRow(String part) {

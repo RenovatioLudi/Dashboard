@@ -290,7 +290,7 @@ public class GuiHudEditor extends DashboardScreen {
         draw.startLayer();
         if (draggedElement != null && elementSnap != null) {
             for (HudBounds guide : elementSnap.getGuides()) {
-                draw.fill(guide.x, guide.y, guide.getRight(), guide.getBottom(), Colors.HIGHLIGHT_BORDER);
+                draw.fill(guide.x, guide.y, guide.getRight(), guide.getBottom(), Colors.AVOID_LINE);
             }
         }
         if (attachingElement != null) {
@@ -516,7 +516,7 @@ public class GuiHudEditor extends DashboardScreen {
             ElementBox box = boxes.get(i);
             boolean isHighlighted = box.element == highlighted;
             drawElementBox(draw, box, isHighlighted);
-            if (labels && !drawNameInside(draw, box.element.getDisplayName(), box.bounds, smallScale)) {
+            if (labels && !drawNameInside(draw, box.element, box.bounds, smallScale)) {
                 if (isHighlighted) {
                     highlightedNameOutside = box;
                 } else {
@@ -595,16 +595,21 @@ public class GuiHudEditor extends DashboardScreen {
      * Centered inside the box, trying full size, then sideways for tall boxes, then both smaller. Wrapped onto several
      * lines if it is too long. False when it does not fit any way.
      */
-    private boolean drawNameInside(Draw draw, String name, HudBounds bounds, float smallScale) {
+    private boolean drawNameInside(Draw draw, HudElement element, HudBounds bounds, float smallScale) {
+        String name = element.getDisplayName();
+        // These two are narrower than any box of the original, so their names would break mid-word
+        boolean wholeWords = element.getId().equals("minecraft:status_effects")
+                || element.getId().equals("minecraft:offhand");
         boolean tall = bounds.height > bounds.width;
         boolean canShrink = smallScale < 1;
-        return drawNameInside(draw, name, bounds, 1, false)
-                || tall && drawNameInside(draw, name, bounds, 1, true)
-                || canShrink && drawNameInside(draw, name, bounds, smallScale, false)
-                || tall && canShrink && drawNameInside(draw, name, bounds, smallScale, true);
+        return drawNameInside(draw, name, bounds, 1, false, wholeWords)
+                || tall && drawNameInside(draw, name, bounds, 1, true, wholeWords)
+                || canShrink && drawNameInside(draw, name, bounds, smallScale, false, wholeWords)
+                || tall && canShrink && drawNameInside(draw, name, bounds, smallScale, true, wholeWords);
     }
 
-    private boolean drawNameInside(Draw draw, String name, HudBounds bounds, float scale, boolean sideways) {
+    private boolean drawNameInside(Draw draw, String name, HudBounds bounds, float scale, boolean sideways,
+            boolean wholeWords) {
         int roomAlongLines = sideways ? bounds.height : bounds.width;
         int roomForLines = sideways ? bounds.width : bounds.height;
         int maxWidth = (int) ((roomAlongLines - 2) / scale);
@@ -615,6 +620,10 @@ public class GuiHudEditor extends DashboardScreen {
         List<String> lines = TextFit.wrap(Draw.font()::width, name, maxWidth);
         // The last line's gap and shadow may touch the border
         if ((lines.size() * lineHeight - 2) * scale > roomForLines) {
+            return false;
+        }
+        // A broken word would show up as two words here
+        if (wholeWords && !TextFit.plain(String.join(" ", lines)).equals(TextFit.plain(name))) {
             return false;
         }
         draw.push();

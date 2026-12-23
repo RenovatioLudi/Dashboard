@@ -27,6 +27,9 @@ Hover over an element in the editor, then:
 | Make it move out of another element's way | **V**, then click the other element |
 | Pick which way it moves | **B** |
 
+The config screen in the mod list or Mod Menu also has the editor's settings. **V** and **B** only take effect in game
+once **Avoid Overlap** is turned on there.
+
 You can change these keys in Controls, under **Dashboard Editor**. The **?** in the editor menu shows them with your
 own keys, and **D** hides the menu.
 
