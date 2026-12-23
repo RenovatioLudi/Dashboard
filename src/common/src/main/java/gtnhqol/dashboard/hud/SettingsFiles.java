@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -24,14 +25,25 @@ final class SettingsFiles {
     static void write(File file, Content content) throws IOException {
         Path target = file.toPath();
         Files.createDirectories(target.getParent());
-        Path temporary = target.resolveSibling(file.getName() + ".tmp");
-        try (Writer writer = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
-            content.write(writer);
+        if (Files.exists(target)) {
+            // Writes through a link, so a shared settings file stays shared
+            target = target.toRealPath();
+            if (!Files.isWritable(target)) {
+                throw new AccessDeniedException(target.toString(), null, "read-only");
+            }
         }
+        Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
         try {
-            Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } catch (AtomicMoveNotSupportedException e) {
-            Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+            try (Writer writer = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
+                content.write(writer);
+            }
+            try {
+                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temporary);
         }
     }
 

@@ -58,10 +58,14 @@ final class NeoForgeHud {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, NeoForgeHud::after);
     }
 
-    /** Not in creative or spectator, where no rows are drawn and the stack's height says nothing about them. */
-    private static boolean hasRows() {
+    /**
+     * Whether the stack's height says where the row is. Not in creative or spectator, where no rows are drawn, except
+     * the mount's hearts, which NeoForge draws there too.
+     */
+    private static boolean measures(String part) {
         var gameMode = Minecraft.getInstance().gameMode;
-        return gameMode != null && gameMode.canHurtPlayer();
+        return StackedRows.isRow(part)
+                && (part.equals(StackedRows.MOUNT_HEALTH) || gameMode != null && gameMode.canHurtPlayer());
     }
 
     /** How high the stack of rows is on the part's side of the hotbar. */
@@ -80,7 +84,7 @@ final class NeoForgeHud {
         if (part == null) {
             return;
         }
-        if (StackedRows.isRow(part) && hasRows()) {
+        if (measures(part)) {
             StackedRows.before(part, height(part));
         } else if (part.equals("item_name") || part.equals("action_bar")) {
             StackedRows.setTallest(Math.max(height(StackedRows.HEALTH), height(StackedRows.FOOD)));
@@ -99,7 +103,7 @@ final class NeoForgeHud {
         if (part == null) {
             return;
         }
-        if (StackedRows.isRow(part) && hasRows()) {
+        if (measures(part)) {
             StackedRows.after(part, height(part));
         }
         Hud.end(new Draw(e.getGuiGraphics()), part);

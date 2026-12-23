@@ -597,7 +597,7 @@ public class GuiHudEditor extends DashboardScreen {
      */
     private boolean drawNameInside(Draw draw, HudElement element, HudBounds bounds, float smallScale) {
         String name = element.getDisplayName();
-        // These two are narrower than any box of the original, so their names would break mid-word
+        // These two are narrow in modern Minecraft, and their names would break mid-word
         boolean wholeWords = element.getId().equals("minecraft:status_effects")
                 || element.getId().equals("minecraft:offhand");
         boolean tall = bounds.height > bounds.width;
