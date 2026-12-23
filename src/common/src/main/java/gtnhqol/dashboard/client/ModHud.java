@@ -4,16 +4,20 @@ import gtnhqol.dashboard.hud.HudBounds;
 import gtnhqol.dashboard.hud.HudElement;
 import gtnhqol.dashboard.hud.HudLayout;
 import gtnhqol.dashboard.hud.HudRegistry;
+import gtnhqol.dashboard.hud.SeenParts;
 import gtnhqol.dashboard.hud.StackedRows;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * Other mods' HUD. The loaders call begin and end around each part a mod registered, and ModHudMixin reports what is
- * drawn in between. A part's box is the area it drew, so it gets one once it has drawn something.
+ * drawn in between. A part's box is the area it drew, so it gets one once it has drawn something. Parts seen before
+ * are listed from the start, with the box they had then, see SeenParts.
  */
 public final class ModHud {
 
@@ -36,10 +40,16 @@ public final class ModHud {
         /** Where the mod draws it, before the player's move. Null until it has drawn. */
         private HudBounds bounds;
         private boolean overlay;
+        /** The box saved last time, until the part draws. */
+        private SeenParts.Seen seen;
 
         private Part(String id, String modId) {
             this.id = id;
             this.modId = modId;
+        }
+
+        private HudBounds boundsOn(int screenWidth, int screenHeight) {
+            return bounds == null && seen != null ? seen.boundsOn(screenWidth, screenHeight) : bounds;
         }
     }
 
@@ -60,6 +70,10 @@ public final class ModHud {
     }
 
     private static final Map<String, Part> PARTS = new HashMap<>();
+    /** What SeenParts holds, kept up to date. Also has parts of mods that aren't installed now. */
+    private static Map<String, SeenParts.Seen> saved = new LinkedHashMap<>();
+    /** Whether the movement below has reached the pending picture-in-picture draw. */
+    private static boolean pipMoved;
     private static final Deque<Drawing> OPEN = new ArrayDeque<>();
     /** The scissor in force before 26.1, or null. */
     private static HudBounds clip;
@@ -70,6 +84,58 @@ public final class ModHud {
     /** A part cancelled after it began never ends. */
     static void frameStart() {
         OPEN.clear();
+        pipMoved = false;
+    }
+
+    /** Lists the parts seen before whose mod is installed. */
+    public static void restore(Predicate<String> installed) {
+        saved = SeenParts.load();
+        saved.forEach((id, seen) -> {
+            if (installed.test(seen.mod)) {
+                Part part = PARTS.computeIfAbsent(id, key -> new Part(key, seen.mod));
+                part.seen = seen;
+                register(part);
+            }
+        });
+    }
+
+    /** Saves the parts' boxes as they are now. */
+    public static void save() {
+        int width = Hud.screenWidth();
+        int height = Hud.screenHeight();
+        for (Part part : PARTS.values()) {
+            if (part.bounds != null && !part.overlay) {
+                SeenParts.Seen seen = new SeenParts.Seen();
+                seen.mod = part.modId;
+                seen.x = part.bounds.x;
+                seen.y = part.bounds.y;
+                seen.width = part.bounds.width;
+                seen.height = part.bounds.height;
+                seen.screenWidth = width;
+                seen.screenHeight = height;
+                saved.put(part.id, seen);
+            }
+        }
+        if (!saved.isEmpty()) {
+            SeenParts.save(saved);
+        }
+    }
+
+    /** True while the part with this id is drawing. */
+    public static boolean isOpen(String id) {
+        for (Drawing drawing : OPEN) {
+            if (drawing.part.id.equals(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Ends whatever never got its end, after the whole HUD was drawn. */
+    public static void closeAll(Draw draw) {
+        while (OPEN.poll() != null) {
+            draw.pop();
+        }
     }
 
     /** The vanilla part that the layer with this id draws over, or null. */
@@ -86,7 +152,7 @@ public final class ModHud {
     public static void begin(Draw draw, String id, String modId) {
         Part part = PARTS.computeIfAbsent(id, key -> new Part(key, modId));
         HudRegistry.Transform transform = HudRegistry.Transform.NONE;
-        if (part.bounds != null && !part.overlay) {
+        if (part.boundsOn(Hud.screenWidth(), Hud.screenHeight()) != null && !part.overlay) {
             // Hidden parts are drawn off screen, so their box stays known and they can be shown again
             transform = HudLayout.isVisible(part.element) && !HudRegistry.isHidingContent(part.element)
                     ? HudRegistry.getTransform(part.element, Hud.screenWidth(), Hud.screenHeight())
@@ -122,6 +188,9 @@ public final class ModHud {
                 register(part);
             }
             part.element.markRendered();
+            if (!saved.containsKey(part.id)) {
+                save();
+            }
         }
     }
 
@@ -154,6 +223,24 @@ public final class ModHud {
         clip = area;
     }
 
+    /** A vanilla 3D model draw inside the open part is about to be sent to where the part is. */
+    public static void movingModel() {
+        pipMoved = isDrawing();
+    }
+
+    /** Whether movingModel was called for the model being added. Other models don't move, so they aren't measured. */
+    public static boolean takeMovedModel() {
+        boolean moved = pipMoved;
+        pipMoved = false;
+        return moved;
+    }
+
+    /** How much the open part is resized. */
+    public static float movedScale(float scale) {
+        Drawing drawing = OPEN.peek();
+        return drawing == null ? scale : scale * drawing.transform.scale;
+    }
+
     /** Where the open part's move takes a corner of a box the mod asked for, like a scissor. */
     public static int movedX(int x) {
         Drawing drawing = OPEN.peek();
@@ -175,7 +262,7 @@ public final class ModHud {
 
     private static void register(Part part) {
         String name = name(part.id);
-        part.element = new HudElement(part.id, (width, height) -> part.bounds)
+        part.element = new HudElement(part.id, part::boundsOn)
                 .setModId(part.modId)
                 .setDisplayName(() -> name)
                 .setActiveCheck(() -> !part.overlay);

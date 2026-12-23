@@ -63,10 +63,57 @@ final class NeoForgeHud {
             Hud.frameStart();
             OwnElements.renderBefore(new Draw(e.getGuiGraphics()));
         });
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, NeoForgeHud::beforeOthers);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOW, true, RenderGuiLayerEvent.Pre.class,
+                NeoForgeHud::afterOthers);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, NeoForgeHud::before);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, NeoForgeHud::afterPart);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, NeoForgeHud::after);
-        NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post e) ->
-                OwnElements.renderAfter(new Draw(e.getGuiGraphics())));
+        NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post e) -> {
+            Draw draw = new Draw(e.getGuiGraphics());
+            ModHud.closeAll(draw);
+            Hud.closeAll(draw);
+            OwnElements.renderAfter(draw);
+        });
+    }
+
+    // Other mods may draw around a part while its Pre event runs, or draw their own in its place and cancel it. These
+    // two move that with the part. The part's own move starts after them, at LOWEST.
+
+    private static boolean movingOthers;
+    private static int heightAtPre;
+
+    private static void beforeOthers(RenderGuiLayerEvent.Pre e) {
+        String part = PARTS.get(e.getName());
+        movingOthers = part != null;
+        if (movingOthers) {
+            heightAtPre = measures(part) ? height(part) : 0;
+            Hud.follow(new Draw(e.getGuiGraphics()), part, false);
+        }
+    }
+
+    private static void afterOthers(RenderGuiLayerEvent.Pre e) {
+        if (!movingOthers) {
+            return;
+        }
+        movingOthers = false;
+        Hud.unfollow(new Draw(e.getGuiGraphics()));
+        String part = PARTS.get(e.getName());
+        if (e.isCanceled()) {
+            Hud.replaced(part);
+            if (measures(part)) {
+                StackedRows.before(part, heightAtPre);
+                StackedRows.after(part, height(part));
+            }
+        }
+    }
+
+    /** The rows end last, so that what other mods draw on top of them moves too. The rest end first. */
+    private static void afterPart(RenderGuiLayerEvent.Post e) {
+        String part = PARTS.get(e.getName());
+        if (part != null && !StackedRows.isRow(part)) {
+            Hud.end(new Draw(e.getGuiGraphics()), part);
+        }
     }
 
     /**
@@ -116,7 +163,7 @@ final class NeoForgeHud {
         if (part == null) {
             String under = ModHud.partUnder(e.getName().toString());
             if (under != null) {
-                Hud.follow(new Draw(e.getGuiGraphics()), under);
+                Hud.follow(new Draw(e.getGuiGraphics()), under, true);
             } else if (isOtherMods(e.getName().getNamespace())) {
                 ModHud.begin(new Draw(e.getGuiGraphics()), e.getName().toString(), e.getName().getNamespace());
             }
@@ -129,8 +176,9 @@ final class NeoForgeHud {
             StackedRows.setTallest(Math.max(height(StackedRows.HEALTH), height(StackedRows.FOOD)));
         }
         Draw draw = new Draw(e.getGuiGraphics());
-        // The hotbar holds the off hand, which may show while the hotbar is hidden
-        if (part.equals("hotbar")) {
+        // The hotbar holds the off hand, which may show while the hotbar is hidden, and other mods draw after it and
+        // the XP bar
+        if (part.equals("hotbar") || part.equals("experience")) {
             Hud.move(draw, part);
         } else if (!Hud.begin(draw, part)) {
             e.setCanceled(true);
@@ -141,10 +189,13 @@ final class NeoForgeHud {
         String part = PARTS.get(e.getName());
         if (part == null) {
             if (ModHud.partUnder(e.getName().toString()) != null) {
-                new Draw(e.getGuiGraphics()).pop();
+                Hud.unfollow(new Draw(e.getGuiGraphics()));
             } else if (isOtherMods(e.getName().getNamespace())) {
                 ModHud.end(new Draw(e.getGuiGraphics()));
             }
+            return;
+        }
+        if (!StackedRows.isRow(part)) {
             return;
         }
         if (measures(part)) {

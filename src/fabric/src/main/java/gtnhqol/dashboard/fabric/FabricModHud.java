@@ -13,6 +13,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 //#else
@@ -86,8 +87,10 @@ final class FabricModHud {
         String modId = modOf(listener.getClass());
         HudRenderCallback result = listener;
         if (modId != null) {
-            int number = HOOKS.merge(modId, 1, Integer::sum);
-            String id = modId + (number == 1 ? ":hud" : ":hud_" + number);
+            // Named after the listener's class, so that saved moves stay with it when the mod adds or drops hooks
+            String base = modId + ":" + snakeName(listener.getClass());
+            int number = HOOKS.merge(base, 1, Integer::sum);
+            String id = number == 1 ? base : base + "_" + number;
             result = (graphics, delta) -> {
                 Draw draw = new Draw(graphics);
                 ModHud.begin(draw, id, modId);
@@ -100,6 +103,15 @@ final class FabricModHud {
         }
         OURS.add(result);
         return result;
+    }
+
+    /** "com.example.InfoOverlay$$Lambda/0x1" gives "info_overlay". */
+    private static String snakeName(Class<?> type) {
+        String name = type.getName();
+        int lambda = name.indexOf("$$");
+        name = lambda < 0 ? name : name.substring(0, lambda);
+        name = name.substring(name.lastIndexOf('.') + 1).replace('$', '_');
+        return name.replaceAll("(?<=[a-z0-9])(?=[A-Z])", "_").toLowerCase(Locale.ROOT);
     }
 
     /** The mod whose jar holds the listener's class. Null for this one and Fabric's own. */
@@ -164,6 +176,11 @@ final class FabricModHud {
         }
 
         private void draw(GuiGraphicsExtractor graphics, Runnable element) {
+            // A mod that replaced a wrapped part gets the replacement wrapped too. One move is enough.
+            if (ModHud.isOpen(layer.id().toString())) {
+                element.run();
+                return;
+            }
             Draw draw = new Draw(graphics);
             ModHud.begin(draw, layer.id().toString(), modId);
             try {

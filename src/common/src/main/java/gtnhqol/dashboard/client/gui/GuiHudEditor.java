@@ -13,6 +13,7 @@ import gtnhqol.dashboard.client.Draw;
 import gtnhqol.dashboard.client.GuiHelpers;
 import gtnhqol.dashboard.client.Icons;
 import gtnhqol.dashboard.client.Keys;
+import gtnhqol.dashboard.client.ModHud;
 import gtnhqol.dashboard.client.TextFit;
 import gtnhqol.dashboard.hud.AvoidOverlap;
 import gtnhqol.dashboard.hud.AvoidSide;
@@ -1249,6 +1250,7 @@ public class GuiHudEditor extends DashboardScreen {
         avoidingElement = null;
         draggingMenu = false;
         HudLayout.save();
+        ModHud.save();
     }
 
     private static final class Toggle {

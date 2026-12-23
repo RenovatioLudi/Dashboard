@@ -42,9 +42,12 @@ public abstract class ModHudMixin {
     @Unique
     private void dashboard$drawn(float x0, float y0, float x1, float y1) {
         Matrix4f matrix = pose.last().pose();
-        Vector3f from = matrix.transformPosition(x0, y0, 0, new Vector3f());
-        Vector3f to = matrix.transformPosition(x1, y1, 0, new Vector3f());
-        ModHud.drawn(from.x, from.y, to.x, to.y);
+        // All four corners, since the draw may be turned
+        Vector3f corner = new Vector3f();
+        for (int i = 0; i < 4; i++) {
+            matrix.transformPosition(i < 2 ? x0 : x1, i % 2 == 0 ? y0 : y1, 0, corner);
+            ModHud.drawn(corner.x, corner.y, corner.x, corner.y);
+        }
     }
 
     @Inject(method = "fill(Lnet/minecraft/client/renderer/RenderType;IIIIII)V", at = @At("HEAD"))
@@ -145,7 +148,8 @@ public abstract class ModHudMixin {
 
     @Inject(method = "addPicturesInPictureState", at = @At("HEAD"))
     private void dashboard$picture(PictureInPictureRenderState state, CallbackInfo ci) {
-        if (ModHud.isDrawing()) {
+        // Only the models ModHudModelMixin moved: measuring one that stays put would send the box away
+        if (ModHud.takeMovedModel()) {
             dashboard$drawn(state.bounds());
         }
     }

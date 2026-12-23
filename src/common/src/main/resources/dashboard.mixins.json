@@ -19,6 +19,7 @@
     "HeldItemMixin",
     "HotbarNumbersMixin",
     "ModHudMixin",
+    "ModHudModelMixin",
     "ModHudTextMixin",
     "MouseHandlerAccessor",
     "OffhandMixin",

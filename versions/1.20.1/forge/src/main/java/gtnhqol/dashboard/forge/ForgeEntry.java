@@ -36,7 +36,7 @@ public final class ForgeEntry {
             modBus.addListener((RegisterKeyMappingsEvent e) -> Keys.create(Client::key).forEach(e::register));
             modBus.addListener((FMLClientSetupEvent e) -> e.enqueueWork(() ->
                     Dashboard.onClientStarted(id -> ModList.get().getModContainerById(id)
-                            .map(mod -> mod.getModInfo().getDisplayName()).orElse(id))));
+                            .map(mod -> mod.getModInfo().getDisplayName()).orElse(id), ModList.get()::isLoaded)));
             MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent e) -> {
                 if (e.phase == TickEvent.Phase.END) Dashboard.onClientTick();
             });

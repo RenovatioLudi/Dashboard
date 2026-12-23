@@ -42,10 +42,14 @@ public final class Hud {
     private Hud() {
     }
 
+    /** How many follow moves are still on the pose. */
+    private static int following;
+
     /** Before anything of a new frame's HUD is drawn. */
     public static void frameStart() {
         HudFrames.next();
         OPEN.clear();
+        following = 0;
         ModHud.frameStart();
         ThemedBars.frameStart();
     }
@@ -128,19 +132,47 @@ public final class Hud {
     }
 
     /**
-     * Sends what another mod draws over a part, like AppleSkin's food overlays, to wherever the part is. It is left
-     * out with a hidden part, and with a themed bar, which has no vanilla icons to sit on. Pop after drawing.
+     * Sends what another mod draws around a part to wherever the part is, and leaves it out with a hidden part.
+     * Overlays on vanilla's icons, like AppleSkin's, are also left out over a themed bar, which has no icons to sit
+     * on. Call unfollow after drawing.
      */
-    public static void follow(Draw draw, String part) {
+    public static void follow(Draw draw, String part, boolean overlay) {
         HudElement element = element(part);
         HudRegistry.Transform transform = HudRegistry.Transform.NONE;
         if (element != null) {
             boolean gone = !HudLayout.isVisible(element) || HudRegistry.isHidingContent(element)
-                    || ThemedBars.themeOf(part) != null;
+                    || overlay && ThemedBars.themeOf(part) != null;
             transform = gone ? HudRegistry.Transform.INVISIBLE
                     : HudRegistry.getTransform(element, screenWidth(), screenHeight());
         }
         new Open(part, transform, StackedRows.isRow(part) ? StackedRows.getShift(part) : 0).apply(draw);
+        following++;
+    }
+
+    public static void unfollow(Draw draw) {
+        if (following > 0) {
+            following--;
+            draw.pop();
+        }
+    }
+
+    /** Another mod drew the part in place of vanilla. It still counts as showing. */
+    public static void replaced(String part) {
+        HudElement element = element(part);
+        if (element != null) {
+            HudRegistry.shouldRender(element);
+        }
+    }
+
+    /** Ends whatever never got its end, after the whole HUD was drawn. */
+    public static void closeAll(Draw draw) {
+        while (following > 0) {
+            unfollow(draw);
+        }
+        if (!OPEN.isEmpty()) {
+            OPEN.clear();
+            draw.pop();
+        }
     }
 
     /** Also closes anything still open inside the part. */

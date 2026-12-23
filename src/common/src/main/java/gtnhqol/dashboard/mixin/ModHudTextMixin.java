@@ -48,9 +48,11 @@ public abstract class ModHudTextMixin {
 
     @Unique
     private static void dashboard$drawn(Matrix4f matrix, float x, float y, int width) {
-        Vector3f from = matrix.transformPosition(x, y, 0, new Vector3f());
-        Vector3f to = matrix.transformPosition(x + width, y + 9, 0, new Vector3f());
-        ModHud.drawn(from.x, from.y, to.x, to.y);
+        Vector3f corner = new Vector3f();
+        for (int i = 0; i < 4; i++) {
+            matrix.transformPosition(i < 2 ? x : x + width, i % 2 == 0 ? y : y + 9, 0, corner);
+            ModHud.drawn(corner.x, corner.y, corner.x, corner.y);
+        }
     }
     //#endif
 }

@@ -74,12 +74,15 @@ There are three layouts. Bind **Next HUD Layout** to switch between them.
 ### Other mods' HUD
 
 A HUD part that another mod registers with NeoForge, Forge or Fabric gets its own box in the editor once it has drawn
-something. Tick the mod under **Mods** in the editor menu to see its boxes.
+something, and keeps it in later sessions. Tick the mod under **Mods** in the editor menu to see its boxes.
 
 - On 1.20.1 and 1.21.1 Fabric there is one box per draw hook, so things a mod draws from the same hook move together.
 - A mod that draws its HUD without registering it with the loader can't be moved.
+- On 1.20.1 and 1.21.1, a part made only of hand-built vertices gets no box.
 - Anything that covers almost the whole screen stays where it is.
-- AppleSkin's overlays get no boxes of their own. They go where the health and food bars go.
+- What a mod draws around a vanilla part while the loader draws that part moves with it. AppleSkin's overlays go where
+  the health and food bars go, and are left out over a themed bar. On 1.20.1 Fabric, AppleSkin's preview of restored
+  health follows the food bar.
 
 Settings are saved in `config/dashboard/`.
 

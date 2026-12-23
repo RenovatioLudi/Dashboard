@@ -56,13 +56,18 @@ final class ForgeHud {
             Hud.frameStart();
             OwnElements.renderBefore(new Draw(e.getGuiGraphics()));
         });
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGH, ForgeHud::beforeUnderlays);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGH, ForgeHud::beforeOthers);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, true, RenderGuiOverlayEvent.Pre.class,
-                ForgeHud::afterUnderlays);
+                ForgeHud::afterOthers);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, ForgeHud::before);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, ForgeHud::afterPart);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, ForgeHud::after);
-        MinecraftForge.EVENT_BUS.addListener((RenderGuiEvent.Post e) ->
-                OwnElements.renderAfter(new Draw(e.getGuiGraphics())));
+        MinecraftForge.EVENT_BUS.addListener((RenderGuiEvent.Post e) -> {
+            Draw draw = new Draw(e.getGuiGraphics());
+            ModHud.closeAll(draw);
+            Hud.closeAll(draw);
+            OwnElements.renderAfter(draw);
+        });
     }
 
     /** Not in creative or spectator, where no rows are drawn and the stack's height says nothing about them. */
@@ -95,23 +100,43 @@ final class ForgeHud {
         return !namespace.equals("minecraft") && !namespace.equals("forge") && !namespace.equals("dashboard");
     }
 
-    // Other mods may draw under a part while its Pre event runs, like AppleSkin's exhaustion bar under the food. These
-    // two move that with the part. The part's own move starts after them, at LOWEST.
+    // Other mods may draw around a part while its Pre event runs, like AppleSkin's exhaustion bar under the food, or
+    // draw their own in its place and cancel it. These two move that with the part. The part's own move starts after
+    // them, at LOWEST.
 
-    private static boolean underlaysMoved;
+    private static boolean movingOthers;
+    private static int heightAtPre;
 
-    private static void beforeUnderlays(RenderGuiOverlayEvent.Pre e) {
+    private static void beforeOthers(RenderGuiOverlayEvent.Pre e) {
         String part = PARTS.get(e.getOverlay().id());
-        underlaysMoved = part != null;
-        if (underlaysMoved) {
-            Hud.follow(new Draw(e.getGuiGraphics()), part);
+        movingOthers = part != null;
+        if (movingOthers) {
+            heightAtPre = StackedRows.isRow(part) && hasRows() ? height(part) : 0;
+            Hud.follow(new Draw(e.getGuiGraphics()), part, false);
         }
     }
 
-    private static void afterUnderlays(RenderGuiOverlayEvent.Pre e) {
-        if (underlaysMoved) {
-            underlaysMoved = false;
-            new Draw(e.getGuiGraphics()).pop();
+    private static void afterOthers(RenderGuiOverlayEvent.Pre e) {
+        if (!movingOthers) {
+            return;
+        }
+        movingOthers = false;
+        Hud.unfollow(new Draw(e.getGuiGraphics()));
+        String part = PARTS.get(e.getOverlay().id());
+        if (e.isCanceled()) {
+            Hud.replaced(part);
+            if (StackedRows.isRow(part) && hasRows()) {
+                StackedRows.before(part, heightAtPre);
+                StackedRows.after(part, height(part));
+            }
+        }
+    }
+
+    /** The rows end last, so that what other mods draw on top of them moves too. The rest end first. */
+    private static void afterPart(RenderGuiOverlayEvent.Post e) {
+        String part = PARTS.get(e.getOverlay().id());
+        if (part != null && !StackedRows.isRow(part)) {
+            Hud.end(new Draw(e.getGuiGraphics()), part);
         }
     }
 
@@ -146,7 +171,10 @@ final class ForgeHud {
             }
             return;
         }
-        if (StackedRows.isRow(part) && hasRows()) {
+        if (!StackedRows.isRow(part)) {
+            return;
+        }
+        if (hasRows()) {
             // A themed row is one line, whatever vanilla's icons took
             int themed = ThemedBars.rowHeight(part);
             if (themed >= 0 && height(part) > heightBefore) {

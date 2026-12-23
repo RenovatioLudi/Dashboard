@@ -46,7 +46,7 @@ public final class NeoForgeClient {
         });
         modBus.addListener((FMLClientSetupEvent e) -> e.enqueueWork(() ->
                 Dashboard.onClientStarted(id -> ModList.get().getModContainerById(id)
-                        .map(mod -> mod.getModInfo().getDisplayName()).orElse(id))));
+                        .map(mod -> mod.getModInfo().getDisplayName()).orElse(id), ModList.get()::isLoaded)));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> Dashboard.onClientTick());
         StatusEffects.effectShown = effect -> IClientMobEffectExtensions.of(effect).isVisibleInGui(effect);
         NeoForgeHud.register();

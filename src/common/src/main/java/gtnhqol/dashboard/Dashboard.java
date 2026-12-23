@@ -5,6 +5,7 @@ import gtnhqol.dashboard.client.BarThemes;
 import gtnhqol.dashboard.client.Compat;
 import gtnhqol.dashboard.client.ImageElements;
 import gtnhqol.dashboard.client.Keys;
+import gtnhqol.dashboard.client.ModHud;
 import gtnhqol.dashboard.client.PickupFeed;
 import gtnhqol.dashboard.client.infotext.InfoTextElements;
 import gtnhqol.dashboard.client.VanillaHudElements;
@@ -13,6 +14,7 @@ import gtnhqol.dashboard.hud.HudEnv;
 import gtnhqol.dashboard.hud.HudLayout;
 import java.io.File;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.locale.Language;
@@ -31,7 +33,7 @@ public final class Dashboard {
     }
 
     /** Called once when the client has started. {@code modName} gives the display name of an installed mod. */
-    public static void onClientStarted(Function<String, String> modName) {
+    public static void onClientStarted(Function<String, String> modName, Predicate<String> installed) {
         HudEnv.guiScale = Compat::guiScale;
         HudEnv.editorOpen = () -> Compat.screen() instanceof GuiHudEditor;
         HudEnv.configDir = new File(Minecraft.getInstance().gameDirectory, "config/" + MODID);
@@ -39,6 +41,7 @@ public final class Dashboard {
         HudEnv.modName = modName;
         HudEnv.themeAvailable = BarThemes::isAvailable;
         VanillaHudElements.register();
+        ModHud.restore(installed);
     }
 
     /** Called at the end of every client tick. */
