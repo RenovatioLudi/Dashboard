@@ -228,6 +228,9 @@ public final class CustomizeScreen extends DashboardScreen {
         if (header("dashboard.customize.hotbar")) {
             addHotbar();
         }
+        if (header("dashboard.customize.status_effects")) {
+            new StatusEffectsSection(this).addLines(listLines);
+        }
         if (header("dashboard.customize.screen_overlays")) {
             addScreenOverlays();
         }
@@ -236,6 +239,9 @@ public final class CustomizeScreen extends DashboardScreen {
         }
         if (header("dashboard.customize.scoreboard")) {
             addScoreboard();
+        }
+        if (header("dashboard.customize.armor")) {
+            new ArmorSection(this).addLines(listLines);
         }
         if (header("dashboard.customize.placement")) {
             addPlacement();
@@ -267,6 +273,11 @@ public final class CustomizeScreen extends DashboardScreen {
         listLines.add(new Line(null));
     }
 
+    /** Centers a single control in the screen. */
+    void center(Control control) {
+        control.x = width / 2 - control.widget.getWidth() / 2;
+    }
+
     private Line centeredLine(Control... buttons) {
         int rowWidth = -COLUMN_GAP;
         for (Control control : buttons) {
@@ -280,6 +291,10 @@ public final class CustomizeScreen extends DashboardScreen {
         return new Line(null, buttons);
     }
 
+    int screenWidth() {
+        return width;
+    }
+
     int contentLeft() {
         return (width - contentWidth) / 2;
     }
@@ -290,6 +305,11 @@ public final class CustomizeScreen extends DashboardScreen {
 
     static int textY(int lineY) {
         return lineY + (BUTTON_HEIGHT - Draw.font().lineHeight) / 2 + 1;
+    }
+
+    /** A centered title inside a section. */
+    Line title(String text) {
+        return new TextLine(text);
     }
 
     // Controls
@@ -325,7 +345,7 @@ public final class CustomizeScreen extends DashboardScreen {
         return Draw.font().plainSubstrByWidth(text, maxWidth - Draw.font().width("...")) + "...";
     }
 
-    private Control resetButton(Runnable reset) {
+    Control resetButton(Runnable reset) {
         return button(0, SECTION_BUTTON_WIDTH, Compat.translate("dashboard.customize.reset"), () -> {
             reset.run();
             changed();
@@ -333,7 +353,7 @@ public final class CustomizeScreen extends DashboardScreen {
     }
 
     /** Saves and makes the rows again, so every label and greyed button follows. */
-    private void changed() {
+    void changed() {
         DashboardConfig.save();
         rebuildNeeded = true;
     }
@@ -386,7 +406,7 @@ public final class CustomizeScreen extends DashboardScreen {
         return lines;
     }
 
-    private static String onOff(boolean on) {
+    static String onOff(boolean on) {
         return Compat.translate(on ? "dashboard.customize.number.on" : "dashboard.customize.number.off");
     }
 
@@ -395,11 +415,11 @@ public final class CustomizeScreen extends DashboardScreen {
         return shift() ? -1 : 1;
     }
 
-    private static int wrap(int value, int count) {
+    static int wrap(int value, int count) {
         return Math.floorMod(value, count);
     }
 
-    private static String named(String key, String value) {
+    static String named(String key, String value) {
         return Compat.translate(key) + ": " + value;
     }
 
@@ -453,15 +473,15 @@ public final class CustomizeScreen extends DashboardScreen {
 
     // Hotbar
 
-    private int columnWidth() {
+    int columnWidth() {
         return Math.min(COLUMN_WIDTH, (contentWidth - STATUS_COLUMN_GAP) / 2);
     }
 
-    private int leftColumn() {
+    int leftColumn() {
         return width / 2 - columnWidth() - STATUS_COLUMN_GAP / 2;
     }
 
-    private int rightColumn() {
+    int rightColumn() {
         return width / 2 + STATUS_COLUMN_GAP / 2;
     }
 
@@ -554,49 +574,62 @@ public final class CustomizeScreen extends DashboardScreen {
 
     // Screen overlays
 
-    /** A slider of whole percent, saved when the screen closes. */
+    /** A slider of whole numbers, saved when the screen closes. */
     private final class ValueSlider extends AbstractSliderButton {
 
-        private final String name;
+        private final int min;
+        private final int max;
         private final IntSupplier get;
         private final IntConsumer set;
+        private final Supplier<String> label;
 
-        ValueSlider(int x, int sliderWidth, String name, IntSupplier get, IntConsumer set) {
+        ValueSlider(int x, int sliderWidth, int min, int max, IntSupplier get, IntConsumer set,
+                Supplier<String> label) {
             super(x, 0, sliderWidth, BUTTON_HEIGHT, Component.empty(),
-                    ScreenOverlays.fraction(get.getAsInt()));
-            this.name = name;
+                    Math.max(0, Math.min(1, (get.getAsInt() - min) / (double) (max - min))));
+            this.min = min;
+            this.max = max;
             this.get = get;
             this.set = set;
+            this.label = label;
             updateMessage();
         }
 
         @Override
         protected void updateMessage() {
-            setMessage(Component.literal(fit(
-                    named("dashboard.screen_overlays." + name, get.getAsInt() + "%"), getWidth())));
+            setMessage(Component.literal(fit(label.get(), getWidth())));
         }
 
         @Override
         protected void applyValue() {
-            set.accept((int) Math.round(value * ScreenOverlays.MAX_PERCENT));
+            set.accept(min + (int) Math.round(value * (max - min)));
         }
 
         /** The handle is 8 wide, its middle follows the mouse. */
         void drag(int mouseX) {
-            int percent = (int) Math.round(
-                    Math.max(0, Math.min(1, (mouseX - (getX() + 4)) / (double) (getWidth() - 8)))
-                            * ScreenOverlays.MAX_PERCENT);
-            value = percent / (double) ScreenOverlays.MAX_PERCENT;
+            double fraction = Math.max(0, Math.min(1, (mouseX - (getX() + 4)) / (double) (getWidth() - 8)));
+            // Onto a whole step, where the handle then sits
+            value = Math.round(fraction * (max - min)) / (double) (max - min);
             applyValue();
             updateMessage();
         }
+
+        int current() {
+            return get.getAsInt();
+        }
     }
 
-    private Control slider(int x, int sliderWidth, String name, IntSupplier get, IntConsumer set) {
+    Control slider(int x, int sliderWidth, int min, int max, IntSupplier get, IntConsumer set,
+            Supplier<String> label) {
         Control control = new Control();
         control.x = x;
-        control.widget = new ValueSlider(x, sliderWidth, name, get, set);
+        control.widget = new ValueSlider(x, sliderWidth, min, max, get, set, label);
         return control;
+    }
+
+    private Control percentSlider(int x, int sliderWidth, String name, IntSupplier get, IntConsumer set) {
+        return slider(x, sliderWidth, 0, ScreenOverlays.MAX_PERCENT, get, set,
+                () -> named("dashboard.screen_overlays." + name, get.getAsInt() + "%"));
     }
 
     private void addScreenOverlays() {
@@ -621,25 +654,25 @@ public final class CustomizeScreen extends DashboardScreen {
                     changed();
                 });
         Control[] camera = {
-                slider(cameraX, sliderWidth, "hurt_shake_strength", () -> config.hurtShakeStrength,
+                percentSlider(cameraX, sliderWidth, "hurt_shake_strength", () -> config.hurtShakeStrength,
                         value -> config.hurtShakeStrength = value),
-                slider(cameraX, sliderWidth, "nausea_strength", () -> config.nauseaStrength,
+                percentSlider(cameraX, sliderWidth, "nausea_strength", () -> config.nauseaStrength,
                         value -> config.nauseaStrength = value),
                 night };
         Control[] overlays = {
-                slider(overlaysX, sliderWidth, "pumpkin_opacity", () -> config.pumpkinOpacity,
+                percentSlider(overlaysX, sliderWidth, "pumpkin_opacity", () -> config.pumpkinOpacity,
                         value -> config.pumpkinOpacity = value),
-                slider(overlaysX, sliderWidth, "portal_opacity", () -> config.portalOpacity,
+                percentSlider(overlaysX, sliderWidth, "portal_opacity", () -> config.portalOpacity,
                         value -> config.portalOpacity = value),
-                slider(overlaysX, sliderWidth, "fire_opacity", () -> config.fireOpacity,
+                percentSlider(overlaysX, sliderWidth, "fire_opacity", () -> config.fireOpacity,
                         value -> config.fireOpacity = value),
-                slider(overlaysX, sliderWidth, "fire_height", () -> config.fireHeight,
+                percentSlider(overlaysX, sliderWidth, "fire_height", () -> config.fireHeight,
                         value -> config.fireHeight = value),
-                slider(overlaysX, sliderWidth, "water_opacity", () -> config.waterOpacity,
+                percentSlider(overlaysX, sliderWidth, "water_opacity", () -> config.waterOpacity,
                         value -> config.waterOpacity = value),
-                slider(overlaysX, sliderWidth, "vignette_strength", () -> config.vignetteStrength,
+                percentSlider(overlaysX, sliderWidth, "vignette_strength", () -> config.vignetteStrength,
                         value -> config.vignetteStrength = value),
-                slider(overlaysX, sliderWidth, "sleep_fade_strength", () -> config.sleepFadeStrength,
+                percentSlider(overlaysX, sliderWidth, "sleep_fade_strength", () -> config.sleepFadeStrength,
                         value -> config.sleepFadeStrength = value) };
         String[] names = { "pumpkin_opacity", "portal_opacity", "fire_opacity", "fire_height", "water_opacity",
                 "vignette_strength", "sleep_fade_strength" };

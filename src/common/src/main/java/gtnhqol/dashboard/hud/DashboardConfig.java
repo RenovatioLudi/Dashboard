@@ -42,6 +42,36 @@ public final class DashboardConfig {
     public int hurtShakeStrength = 100;
     public int nauseaStrength = 100;
     public boolean nightVisionFlicker = true;
+    public boolean statusEffectBackground = true;
+    public boolean statusEffectIcon = true;
+    public boolean statusEffectName = true;
+    public boolean statusEffectTime = true;
+    /** 0 in the name, 1 on the icon, 2 hidden. */
+    public int statusEffectLevel = 0;
+    public boolean statusEffectRomanLevel = true;
+    /** 0 top left, 1 top right, 2 bottom left, 3 bottom right, 4 middle. */
+    public int statusEffectLevelCorner = 3;
+    public int statusEffectLevelSize = 100;
+    public boolean statusEffectShowLevelOne = false;
+    public boolean statusEffectLevelOutline = false;
+    public boolean statusEffectHorizontal = false;
+    public int statusEffectSpacing = 1;
+    public int statusEffectTextGap = 4;
+    public boolean statusEffectTextOutline = false;
+    public int statusEffectTextSize = 100;
+    /** 0 never pulses. */
+    public int statusEffectPulseSeconds = 20;
+    public boolean statusEffectGroup = true;
+    public boolean statusEffectSortByTime = false;
+    public boolean statusEffectSortByLevel = false;
+    public boolean statusEffectPermanent = true;
+    public boolean armorSlotBackground = true;
+    public boolean armorEmptyIcon = true;
+    public boolean armorDamageBar = true;
+    public NumberStyle armorDurabilityStyle = NumberStyle.PERCENT;
+    public int pickupFeedSeconds = 3;
+    public int pickupFeedSlideOutMillis = 300;
+    public boolean showImages = true;
 
     public static DashboardConfig get() {
         if (instance == null) {
@@ -65,6 +95,9 @@ public final class DashboardConfig {
                     }
                     if (loaded.hiddenHeldItems == null) {
                         loaded.hiddenHeldItems = new String[0];
+                    }
+                    if (loaded.armorDurabilityStyle == null) {
+                        loaded.armorDurabilityStyle = NumberStyle.PERCENT;
                     }
                     return loaded;
                 }

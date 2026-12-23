@@ -4,9 +4,8 @@ A port of [Dashboard](https://github.com/GTNewHorizons/Dashboard) from GT New Ho
 (Forge and Fabric) and 1.21.1, 26.1.2, 26.2, 26.3 and 26.4 (NeoForge and Fabric). It is client-side only, and not
 affiliated with the GTNH team.
 
-This version moves, resizes and hides the parts of Minecraft's own HUD, and changes the status bars, crosshair, hotbar
-numbers, screen overlays, held items and scoreboard numbers. The original can also add elements of its own, show custom
-text and move other mods' HUD. Those are not ported yet.
+This version moves, resizes and hides the parts of Minecraft's own HUD, changes how they look, and adds a few elements
+of its own. The original can also show custom text and move other mods' HUD. Those are not ported yet.
 
 ## Using it
 
@@ -22,8 +21,11 @@ Hover over an element in the editor, then:
 | Move it by 1 pixel | **Arrow keys** |
 | Hide or show it | **Right-click** |
 | Resize it | Hold **Left Alt** and scroll |
+| Change how see-through its background is | Hold **Left Control** and scroll (inventory) |
+| Zoom into a picture | Scroll, then drag with the **middle button** to look around |
 | Reset its position | **R** |
 | Reset its size | **Left Alt + R** |
+| Reset its background opacity | **Left Control + R** |
 | Lock or unlock it | **L** |
 | Attach it to another element, or detach it | **A** |
 | Snap it to other elements | Hold **S** while dragging |
@@ -46,6 +48,20 @@ The editor's **Customize** button opens the look settings:
   reaches, and how much the screen shakes and wobbles.
 - **Rendering:** items to hide when you hold them.
 - **Scoreboard:** show or hide the scores' numbers.
+- **Status Effects:** what each box shows, how the effects stack and sort, and where their level is written.
+- **Armor:** the slot backgrounds, empty slot icons, damage bars and how durability is written.
+
+### Dashboard's own elements
+
+- **Status effects** take the place of Minecraft's effect icons: one box per effect, with its name and time left.
+- **Inventory** shows your 27 storage slots while you play.
+- **Armor** shows each piece you wear, and its durability if you want it.
+- **Item Pickups** lists what you just picked up.
+- **Pictures:** every PNG in `config/dashboard/images/` becomes an element you can place. An `images.json` in the same
+  folder can set a picture's name, size, position, opacity and animation. Resource packs can add pictures too. In chat,
+  scroll over a picture to zoom and drag to look around. **Show/Hide Pictures** in Controls has no key by default.
+
+Inventory, armor and item pickups start hidden. Right-click them in the editor to show them.
 
 There are three layouts. Bind **Next HUD Layout** to switch between them.
 

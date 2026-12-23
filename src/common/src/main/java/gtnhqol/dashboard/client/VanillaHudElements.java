@@ -24,7 +24,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.ChatVisiblity;
 import net.minecraft.world.entity.HumanoidArm;
@@ -58,8 +57,6 @@ public final class VanillaHudElements {
     private static final int ACHIEVEMENT_WIDTH = 160;
     private static final int ACHIEVEMENT_HEIGHT = 32;
     private static final int CHAT_FADE_TICKS = 200;
-    private static final int EFFECT_SIZE = 24;
-    private static final int EFFECT_STEP = 25;
     static final int SAMPLE_LEVEL = 16;
 
     private static final String[] SAMPLE_SCORES = { "Steve: §c12", "Alex: §c7", "Notch: §c3" };
@@ -81,7 +78,7 @@ public final class VanillaHudElements {
         preview(add("achievement", (w, h) -> new HudBounds(w - ACHIEVEMENT_WIDTH, 0, ACHIEVEMENT_WIDTH,
                 ACHIEVEMENT_HEIGHT)), VanillaHudElements::drawAchievement);
         preview(add("chat", VanillaHudElements::getChatBounds), VanillaHudElements::drawChat);
-        preview(add("status_effects", VanillaHudElements::getEffectBounds), VanillaHudElements::drawEffects);
+        StatusEffects.register();
         add("hotbar", (w, h) -> new HudBounds(w / 2 - 91, h - 22, BAR_WIDTH, 22));
         preview(add("offhand", VanillaHudElements::getOffhandBounds), VanillaHudElements::drawOffhand)
                 .setAttachedByDefault("minecraft:hotbar");
@@ -105,6 +102,9 @@ public final class VanillaHudElements {
         row(StackedRows.AIR);
         row(StackedRows.MOUNT_HEALTH);
         BarNumbers.register();
+        InventoryHud.register();
+        ArmorHud.register();
+        PickupFeed.register();
     }
 
     private static void drawBarSample(String part, Draw draw, int x, int y) {
@@ -157,8 +157,6 @@ public final class VanillaHudElements {
                 return !((ToastAccessor) Compat.toasts()).dashboard$visibleToasts().isEmpty();
             case "chat":
                 return isChatShowing();
-            case "status_effects":
-                return player.getActiveEffects().stream().anyMatch(MobEffectInstance::showIcon);
             case "offhand":
                 return !player.getOffhandItem().isEmpty() && mc.gameMode.getPlayerMode() != GameType.SPECTATOR;
             case "experience":
@@ -478,53 +476,6 @@ public final class VanillaHudElements {
             draw.textShadow(text, 0, lineBottom - textDrop, 0xFFFFFF | alpha << 24);
         }
         draw.pop();
-    }
-
-    /** As many icons as there are effects, in up to two rows from the top right, like vanilla. */
-    private static HudBounds getEffectBounds(int screenWidth, int screenHeight) {
-        LocalPlayer player = Minecraft.getInstance().player;
-        int good = 0;
-        int bad = 0;
-        if (player != null) {
-            for (MobEffectInstance effect : player.getActiveEffects()) {
-                if (effect.showIcon()) {
-                    //#if 1.20.1
-                    boolean beneficial = effect.getEffect().isBeneficial();
-                    //#else
-                    boolean beneficial = effect.getEffect().value().isBeneficial();
-                    //#endif
-                    if (beneficial) {
-                        good++;
-                    } else {
-                        bad++;
-                    }
-                }
-            }
-        }
-        if (good + bad == 0) {
-            good = 2;
-            bad = 1;
-        }
-        int width = Math.max(good, bad) * EFFECT_STEP;
-        return new HudBounds(screenWidth - width, 1, width, bad > 0 ? 26 + EFFECT_SIZE : EFFECT_SIZE);
-    }
-
-    private static void drawEffects(Draw draw, HudBounds box) {
-        int right = box.getRight();
-        drawEffect(draw, "speed", right - EFFECT_STEP, box.y);
-        drawEffect(draw, "haste", right - EFFECT_STEP * 2, box.y);
-        drawEffect(draw, "poison", right - EFFECT_STEP, box.y + 26);
-    }
-
-    private static void drawEffect(Draw draw, String name, int x, int y) {
-        //#if 1.20.1
-        draw.texture(Draw.id("minecraft", "textures/gui/container/inventory.png"), x, y, 141, 166, EFFECT_SIZE,
-                EFFECT_SIZE, 256, 256, -1);
-        //#else
-        draw.sprite("hud/effect_background", x, y, EFFECT_SIZE, EFFECT_SIZE);
-        //#endif
-        draw.texture(Draw.id("minecraft", "textures/mob_effect/" + name + ".png"), x + 3, y + 3, 0, 0, 18, 18, 18, 18,
-                -1);
     }
 
     public static void drawLevel(Draw draw, HudBounds box, int level) {

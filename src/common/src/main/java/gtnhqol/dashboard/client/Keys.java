@@ -27,11 +27,13 @@ public final class Keys {
     public static KeyMapping hideMenu;
     public static KeyMapping sizeModifier;
     public static KeyMapping freeMoveModifier;
+    public static KeyMapping opacityModifier;
+    public static KeyMapping toggleImages;
 
     /** Read only while the editor is open, so they must not take keys from the game's own bindings. */
     private static final Set<String> EDITOR_NAMES = Set.of("key.dashboard.reset", "key.dashboard.lock",
             "key.dashboard.attach", "key.dashboard.snap", "key.dashboard.avoid", "key.dashboard.avoid_direction",
-            "key.dashboard.hide_menu", "key.dashboard.size_modifier",
+            "key.dashboard.hide_menu", "key.dashboard.size_modifier", "key.dashboard.opacity_modifier",
             "key.dashboard.free_move_modifier");
 
     private static final List<KeyMapping> ALL = new ArrayList<>();
@@ -42,6 +44,7 @@ public final class Keys {
     public static List<KeyMapping> create(Factory factory) {
         int unbound = InputConstants.UNKNOWN.getValue();
         openEditor = make(factory, "open_editor", unbound, false);
+        toggleImages = make(factory, "toggle_images", unbound, false);
         nextLayout = make(factory, "next_layout", unbound, false);
         reset = make(factory, "reset", InputConstants.KEY_R, true);
         lock = make(factory, "lock", InputConstants.KEY_L, true);
@@ -51,6 +54,7 @@ public final class Keys {
         avoidDirection = make(factory, "avoid_direction", InputConstants.KEY_B, true);
         hideMenu = make(factory, "hide_menu", InputConstants.KEY_D, true);
         sizeModifier = make(factory, "size_modifier", InputConstants.KEY_LALT, true);
+        opacityModifier = make(factory, "opacity_modifier", InputConstants.KEY_LCONTROL, true);
         freeMoveModifier = make(factory, "free_move_modifier", InputConstants.KEY_LSHIFT, true);
         return ALL;
     }

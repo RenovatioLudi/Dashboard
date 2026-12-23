@@ -1,9 +1,9 @@
 package gtnhqol.dashboard.neoforge;
 
-import gtnhqol.dashboard.client.BarNumbers;
 import gtnhqol.dashboard.client.Compat;
 import gtnhqol.dashboard.client.Draw;
 import gtnhqol.dashboard.client.Hud;
+import gtnhqol.dashboard.client.OwnElements;
 import gtnhqol.dashboard.client.ThemedBars;
 import gtnhqol.dashboard.hud.StackedRows;
 import java.util.HashMap;
@@ -58,10 +58,14 @@ final class NeoForgeHud {
     }
 
     static void register() {
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderGuiEvent.Pre e) -> Hud.frameStart());
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderGuiEvent.Pre e) -> {
+            Hud.frameStart();
+            OwnElements.renderBefore(new Draw(e.getGuiGraphics()));
+        });
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, NeoForgeHud::before);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, NeoForgeHud::after);
-        NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post e) -> BarNumbers.draw(new Draw(e.getGuiGraphics())));
+        NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post e) ->
+                OwnElements.renderAfter(new Draw(e.getGuiGraphics())));
     }
 
     /**

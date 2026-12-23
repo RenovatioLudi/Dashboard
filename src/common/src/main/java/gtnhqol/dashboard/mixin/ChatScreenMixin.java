@@ -1,18 +1,89 @@
 package gtnhqol.dashboard.mixin;
 
+import gtnhqol.dashboard.client.ChatImageControls;
+import gtnhqol.dashboard.client.Draw;
 import net.minecraft.client.gui.screens.ChatScreen;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+//#if <=1.21.1
+import net.minecraft.client.gui.GuiGraphics;
+//#else
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.MouseButtonEvent;
+//#endif
 //#if >=26.1.2
 import gtnhqol.dashboard.client.Hud;
-import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 //#endif
 
-/** Clicks on the moved chat. Older versions do this in the chat itself. */
+/**
+ * Zooming and moving around in pictures while chat is open, and clicks on the moved chat (older versions do that in
+ * the chat itself).
+ */
 @Mixin(ChatScreen.class)
 public abstract class ChatScreenMixin {
 
+    //#if <=1.21.1
+    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
+    private void dashboard$imageClick(double mouseX, double mouseY, int button,
+            CallbackInfoReturnable<Boolean> cir) {
+        if (ChatImageControls.click(mouseX, mouseY, button)) {
+            cir.setReturnValue(true);
+        }
+    }
+
+    @Inject(method = "render", at = @At("TAIL"))
+    private void dashboard$imageOutline(GuiGraphics graphics, int mouseX, int mouseY, float partialTick,
+            CallbackInfo ci) {
+        ChatImageControls.draw(new Draw(graphics), mouseX, mouseY);
+    }
+    //#else
+    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
+    private void dashboard$imageClick(MouseButtonEvent event, boolean doubleClick,
+            CallbackInfoReturnable<Boolean> cir) {
+        if (ChatImageControls.click(event.x(), event.y(), event.button())) {
+            cir.setReturnValue(true);
+        }
+    }
+    //#endif
+    //#if 26.1.2 26.2 26.3
+
+    @Inject(method = "extractRenderState", at = @At("TAIL"))
+    private void dashboard$imageOutline(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick,
+            CallbackInfo ci) {
+        ChatImageControls.draw(new Draw(graphics), mouseX, mouseY);
+    }
+    //#elif >=26.4
+
+    @Inject(method = "extractRenderState", at = @At("TAIL"))
+    private void dashboard$imageOutline(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        ChatImageControls.draw(new Draw(graphics), graphics.mouseX(), graphics.mouseY());
+    }
+    //#endif
+    //#if 1.20.1
+
+    @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
+    private void dashboard$imageScroll(double mouseX, double mouseY, double amount,
+            CallbackInfoReturnable<Boolean> cir) {
+        if (ChatImageControls.scroll(mouseX, mouseY, amount)) {
+            cir.setReturnValue(true);
+        }
+    }
+    //#else
+
+    @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
+    private void dashboard$imageScroll(double mouseX, double mouseY, double scrollX, double scrollY,
+            CallbackInfoReturnable<Boolean> cir) {
+        if (ChatImageControls.scroll(mouseX, mouseY, scrollY != 0 ? scrollY : scrollX)) {
+            cir.setReturnValue(true);
+        }
+    }
+    //#endif
     //#if >=26.1.2
+
     @ModifyArg(method = "mouseClicked", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/ActiveTextCollector$ClickableStyleFinder;<init>"
                     + "(Lnet/minecraft/client/gui/Font;II)V"), index = 1)

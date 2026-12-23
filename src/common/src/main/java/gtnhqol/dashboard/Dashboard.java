@@ -3,6 +3,7 @@ package gtnhqol.dashboard;
 import com.mojang.logging.LogUtils;
 import gtnhqol.dashboard.client.BarThemes;
 import gtnhqol.dashboard.client.Compat;
+import gtnhqol.dashboard.client.ImageElements;
 import gtnhqol.dashboard.client.Keys;
 import gtnhqol.dashboard.client.VanillaHudElements;
 import gtnhqol.dashboard.client.gui.GuiHudEditor;
@@ -47,6 +48,11 @@ public final class Dashboard {
         while (Keys.openEditor.consumeClick()) {
             if (mc.player != null && Compat.screen() == null) {
                 Compat.setScreen(new GuiHudEditor());
+            }
+        }
+        while (Keys.toggleImages.consumeClick()) {
+            if (mc.player != null && Compat.screen() == null) {
+                ImageElements.toggleShown();
             }
         }
         while (Keys.nextLayout.consumeClick()) {

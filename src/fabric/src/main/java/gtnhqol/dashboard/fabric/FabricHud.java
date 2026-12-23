@@ -1,9 +1,9 @@
 package gtnhqol.dashboard.fabric;
 
 //#if >=26.1.2
-import gtnhqol.dashboard.client.BarNumbers;
 import gtnhqol.dashboard.client.Draw;
 import gtnhqol.dashboard.client.Hud;
+import gtnhqol.dashboard.client.OwnElements;
 import gtnhqol.dashboard.client.VanillaHudElements;
 import gtnhqol.dashboard.hud.StackedRows;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
@@ -38,12 +38,13 @@ final class FabricHud {
         wrap(vanilla("scoreboard"), "scoreboard", false);
         wrap(vanilla("overlay_message"), "action_bar", false);
         wrap(vanilla("title_and_subtitle"), "title", false);
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("dashboard", "bar_numbers"), barNumbers());
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("dashboard", "own_elements"), ownElements());
     }
 
-    private static void startFrame() {
+    private static void startFrame(GuiGraphicsExtractor graphics) {
         Hud.frameStart();
         VanillaHudElements.measureRows();
+        OwnElements.renderBefore(new Draw(graphics));
     }
 
     private static void draw(HudElement original, String part, boolean alwaysDraw, GuiGraphicsExtractor graphics,
@@ -65,11 +66,11 @@ final class FabricHud {
     }
 
     private static HudElement frameStart() {
-        return (graphics, delta) -> startFrame();
+        return (graphics, delta) -> startFrame(graphics);
     }
 
-    private static HudElement barNumbers() {
-        return (graphics, delta) -> BarNumbers.draw(new Draw(graphics));
+    private static HudElement ownElements() {
+        return (graphics, delta) -> OwnElements.renderAfter(new Draw(graphics));
     }
 
     private static void wrap(Identifier id, String part, boolean alwaysDraw) {
@@ -83,11 +84,11 @@ final class FabricHud {
     }
 
     private static HudElement frameStart() {
-        return graphics -> startFrame();
+        return graphics -> startFrame(graphics);
     }
 
-    private static HudElement barNumbers() {
-        return graphics -> BarNumbers.draw(new Draw(graphics));
+    private static HudElement ownElements() {
+        return graphics -> OwnElements.renderAfter(new Draw(graphics));
     }
 
     private static void wrap(Identifier id, String part, boolean alwaysDraw) {

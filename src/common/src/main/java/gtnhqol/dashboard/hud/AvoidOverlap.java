@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Moves an element out of the way while another element would cover it. Uses the element's own avoid list, or every
@@ -15,6 +16,8 @@ public final class AvoidOverlap {
     /** Stops elements that avoid each other from asking each other forever. */
     private static final int MAX_DEPTH = 4;
     private static final String MINECRAFT_PREFIX = "minecraft:";
+    private static final Set<String> PIECE_IDS = Set.of("dashboard:armor_helmet", "dashboard:armor_chestplate",
+            "dashboard:armor_leggings", "dashboard:armor_boots");
 
     private static final Map<HudElement, HudBounds> MOVED = new IdentityHashMap<>();
     private static final Map<HudElement, HudBounds> FINAL_BOUNDS = new IdentityHashMap<>();
@@ -105,8 +108,13 @@ public final class AvoidOverlap {
     }
 
     /** Armor pieces are meant to sit next to each other. */
+    /** One of the four armor slots, not their durability numbers. */
+    public static boolean isPiece(HudElement element) {
+        return PIECE_IDS.contains(element.getId());
+    }
+
     private static boolean isPiecePair(HudElement element, HudElement other) {
-        return element.getId().startsWith("dashboard:armor_") && other.getId().startsWith("dashboard:armor_");
+        return isPiece(element) && isPiece(other);
     }
 
     private static void clearIfOutdated(int screenWidth, int screenHeight) {

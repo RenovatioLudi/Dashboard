@@ -32,6 +32,7 @@ public final class HudElement {
     private boolean previewOnTop;
     private BooleanSupplier activeCheck = () -> true;
     private String modId;
+    private String modNameAddon;
     private boolean visibleByDefault = true;
     private Supplier<String> description;
     private String[] avoidIds = NO_IDS;
@@ -180,7 +181,14 @@ public final class HudElement {
 
     public String getDisplayModName() {
         String wanted = getModId();
-        return wanted.equalsIgnoreCase("minecraft") ? "Minecraft" : HudEnv.modName.apply(wanted);
+        String name = wanted.equalsIgnoreCase("minecraft") ? "Minecraft" : HudEnv.modName.apply(wanted);
+        return modNameAddon != null ? name + " / " + modNameAddon : name;
+    }
+
+    /** Shown after the mod name in the editor, like where a picture comes from. */
+    public HudElement setModNameAddon(String modNameAddon) {
+        this.modNameAddon = modNameAddon;
+        return this;
     }
 
     /** True if the element was drawn recently, even if the player hid it. */

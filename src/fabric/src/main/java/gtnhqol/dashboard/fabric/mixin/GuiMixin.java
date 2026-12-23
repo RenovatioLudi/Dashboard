@@ -1,9 +1,9 @@
 package gtnhqol.dashboard.fabric.mixin;
 
 //#if 1.21.1
-import gtnhqol.dashboard.client.BarNumbers;
 import gtnhqol.dashboard.client.Draw;
 import gtnhqol.dashboard.client.Hud;
+import gtnhqol.dashboard.client.OwnElements;
 import gtnhqol.dashboard.client.VanillaHudElements;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Gui;
@@ -27,11 +27,12 @@ public abstract class GuiMixin {
     private void dashboard$frameStart(GuiGraphics g, DeltaTracker delta, CallbackInfo ci) {
         Hud.frameStart();
         VanillaHudElements.measureRows();
+        OwnElements.renderBefore(new Draw(g));
     }
 
     @Inject(method = "render", at = @At("RETURN"))
-    private void dashboard$numbers(GuiGraphics g, DeltaTracker delta, CallbackInfo ci) {
-        BarNumbers.draw(new Draw(g));
+    private void dashboard$ownElements(GuiGraphics g, DeltaTracker delta, CallbackInfo ci) {
+        OwnElements.renderAfter(new Draw(g));
     }
 
     @Inject(method = "renderItemHotbar", at = @At("HEAD"))

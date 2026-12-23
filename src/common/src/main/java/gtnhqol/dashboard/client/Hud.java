@@ -99,6 +99,11 @@ public final class Hud {
      * after drawing it.
      */
     public static boolean begin(Draw draw, String part) {
+        // Dashboard's own status effects are drawn in place of vanilla's icons
+        if (part.equals("status_effects")) {
+            StatusEffects.drawHud(draw);
+            return false;
+        }
         HudElement element = element(part);
         if (element == null) {
             return true;

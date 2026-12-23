@@ -4,6 +4,11 @@ import com.mojang.blaze3d.platform.InputConstants;
 import gtnhqol.dashboard.Dashboard;
 import gtnhqol.dashboard.client.Colors;
 import gtnhqol.dashboard.client.Compat;
+import gtnhqol.dashboard.hud.ImageView;
+import gtnhqol.dashboard.hud.ElementOpacity;
+import gtnhqol.dashboard.client.ImagePan;
+import gtnhqol.dashboard.client.ImageElements;
+import gtnhqol.dashboard.client.ArmorHud;
 import gtnhqol.dashboard.client.Draw;
 import gtnhqol.dashboard.client.GuiHelpers;
 import gtnhqol.dashboard.client.Icons;
@@ -79,11 +84,13 @@ public class GuiHudEditor extends DashboardScreen {
     private boolean draggingMenu;
     private boolean menuHidden;
     private int helpClicks;
+    private final ImagePan imagePan = new ImagePan();
     private int menuGrabOffsetX;
     private int menuGrabOffsetY;
 
     @Override
     protected void init() {
+        ImageElements.ensureLoaded();
         buttonRows.clear();
         actions.clear();
         toggles.clear();
@@ -248,6 +255,9 @@ public class GuiHudEditor extends DashboardScreen {
     @Override
     protected void draw(Draw draw, int mouseX, int mouseY, float partialTick) {
         boolean leftDown = isMouseDown(InputConstants.MOUSE_BUTTON_LEFT);
+        if (imagePan.isActive()) {
+            imagePan.update(isMouseDown(InputConstants.MOUSE_BUTTON_MIDDLE), mouseX, mouseY, width, height);
+        }
         if (draggedElement != null) {
             if (carryingElement || leftDown) {
                 dragTo(mouseX, mouseY);
@@ -428,6 +438,9 @@ public class GuiHudEditor extends DashboardScreen {
         String size = Compat.keyName(Keys.sizeModifier);
         lines.add(helpLine("resize", size));
         lines.add(helpLine("reset_size", size, reset));
+        String opacity = Compat.keyName(Keys.opacityModifier);
+        lines.add(helpLine("opacity", opacity));
+        lines.add(helpLine("reset_opacity", opacity, reset));
         lines.add(helpLine("lock", Compat.keyName(Keys.lock)));
         String attach = Compat.keyName(Keys.attach);
         lines.add(helpLine("attach", attach, attach));
@@ -802,6 +815,9 @@ public class GuiHudEditor extends DashboardScreen {
                     Compat.keyName(Keys.avoidDirection)));
         }
         lines.add("§7" + getSizeText(element));
+        if (ElementOpacity.isAllowed(element)) {
+            lines.add("§7" + translate("element_tooltip.background", ElementOpacity.getPercent(element)));
+        }
         if (!element.isCurrentlyShowing()) {
             lines.add(noteLine("element_tooltip.not_showing"));
         }
@@ -926,6 +942,8 @@ public class GuiHudEditor extends DashboardScreen {
         } else if (isRight(mouseButton)) {
             HudLayout.setVisible(element, !HudLayout.isVisible(element));
             Compat.playClick();
+        } else if (isMiddle(mouseButton) && ImageElements.isImage(element)) {
+            imagePan.start(element, true, mouseX, mouseY);
         }
     }
 
@@ -963,7 +981,7 @@ public class GuiHudEditor extends DashboardScreen {
                     maxX, maxY);
             for (ElementBox box : boxes) {
                 if (!follows(box.element, draggedElement)) {
-                    elementSnap.consider(box.bounds, 1);
+                    elementSnap.consider(box.bounds, ArmorHud.getSideGap(draggedElement, box.element));
                 }
             }
             x = elementSnap.getX();
@@ -1021,9 +1039,22 @@ public class GuiHudEditor extends DashboardScreen {
             elementList.scroll(-direction);
         } else if (menuHidden || !getMenuBounds().contains(mouseX, mouseY)) {
             ElementBox box = findBoxAt(mouseX, mouseY);
-            if (box != null && !HudLayout.isLocked(box.element) && Compat.isHeld(Keys.sizeModifier)) {
-                resize(box.element, direction);
+            if (box != null && !HudLayout.isLocked(box.element)) {
+                scrollOver(box.element, box.bounds, mouseX, mouseY, direction);
             }
+        }
+    }
+
+    /** Resize key + scroll resizes, see-through key + scroll changes the background, plain scroll zooms a picture. */
+    private static void scrollOver(HudElement element, HudBounds bounds, int mouseX, int mouseY, int steps) {
+        if (Compat.isHeld(Keys.sizeModifier)) {
+            resize(element, steps);
+        } else if (Compat.isHeld(Keys.opacityModifier)) {
+            if (ElementOpacity.isAllowed(element)) {
+                ElementOpacity.change(element, steps);
+            }
+        } else if (ImageElements.isImage(element)) {
+            ImageView.zoom(element, bounds, mouseX, mouseY, steps);
         }
     }
 
@@ -1081,9 +1112,14 @@ public class GuiHudEditor extends DashboardScreen {
                 HudLayout.setLocked(element, !HudLayout.isLocked(element));
                 Compat.playClick();
             } else if (!HudLayout.isLocked(element)) {
-                // The size with the resize key held, the position without
+                // The size, the see-through background, or without a modifier key the position
                 if (Compat.isHeld(Keys.sizeModifier)) {
                     HudLayout.resetSizeStep(element);
+                } else if (Compat.isHeld(Keys.opacityModifier)) {
+                    if (!ElementOpacity.isAllowed(element)) {
+                        return true;
+                    }
+                    ElementOpacity.reset(element);
                 } else {
                     HudLayout.resetPosition(element);
                 }

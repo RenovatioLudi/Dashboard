@@ -22,6 +22,17 @@ public final class NumberText {
         };
     }
 
+    /** Whole numbers without grouping, like the armor durability. */
+    public static String plain(NumberStyle style, int current, int max) {
+        return switch (style) {
+            case SLASH -> current + "/" + max;
+            case SPACED_SLASH -> current + " / " + max;
+            case CURRENT -> String.valueOf(current);
+            case MAX -> String.valueOf(max);
+            case PERCENT -> Math.round(current * 100f / max) + "%";
+        };
+    }
+
     /** How a style looks, for its button. */
     public static String sample(NumberStyle style) {
         return format(style, 13, 20, 0);

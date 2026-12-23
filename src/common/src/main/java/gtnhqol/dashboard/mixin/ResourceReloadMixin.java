@@ -2,6 +2,7 @@ package gtnhqol.dashboard.mixin;
 
 import gtnhqol.dashboard.client.BarThemes;
 import gtnhqol.dashboard.client.Crosshairs;
+import gtnhqol.dashboard.client.ImageElements;
 import net.minecraft.server.packs.resources.ReloadableResourceManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -16,5 +17,6 @@ public abstract class ResourceReloadMixin {
     private void dashboard$reloaded(CallbackInfoReturnable<?> cir) {
         Crosshairs.invalidate();
         BarThemes.invalidate();
+        ImageElements.invalidate();
     }
 }

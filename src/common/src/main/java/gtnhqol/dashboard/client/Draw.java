@@ -42,6 +42,14 @@ public final class Draw implements Canvas {
     private static final GuiPipeline INVERTED = GuiPipeline.CROSSHAIR;
     //#endif
 
+    private static final int EFFECT_BOX_WIDTH = 120;
+    private static final int EFFECT_BOX_HEIGHT = 32;
+    private static final int EFFECT_BOX_EDGE = 4;
+    private static final int EFFECT_BOX_MIDDLE_U = 40;
+    private static final int EFFECT_BOX_MIDDLE_WIDTH = 60;
+    /** A made up texture size for region, fine enough for any zoom. */
+    private static final int REGION_UNITS = 1 << 16;
+
     //#if <=1.21.1
     private final GuiGraphics g;
 
@@ -276,6 +284,26 @@ public final class Draw implements Canvas {
     }
     //#endif
 
+    /** A part of a texture, given as fractions of it, stretched over a box and tinted with an ARGB color. */
+    //#if <=1.21.1
+    public void region(ResourceLocation texture, int x, int y, int width, int height, double left, double top,
+            double right, double bottom, int tint) {
+        RenderSystem.enableBlend();
+        g.setColor((tint >> 16 & 0xFF) / 255f, (tint >> 8 & 0xFF) / 255f, (tint & 0xFF) / 255f, (tint >>> 24) / 255f);
+        g.blit(texture, x, y, width, height, (float) (left * REGION_UNITS), (float) (top * REGION_UNITS),
+                (int) Math.round((right - left) * REGION_UNITS), (int) Math.round((bottom - top) * REGION_UNITS),
+                REGION_UNITS, REGION_UNITS);
+        g.setColor(1, 1, 1, 1);
+    }
+    //#else
+    public void region(Identifier texture, int x, int y, int width, int height, double left, double top,
+            double right, double bottom, int tint) {
+        g.blit(TEXTURED, texture, x, y, (float) (left * REGION_UNITS), (float) (top * REGION_UNITS), width, height,
+                (int) Math.round((right - left) * REGION_UNITS), (int) Math.round((bottom - top) * REGION_UNITS),
+                REGION_UNITS, REGION_UNITS, tint);
+    }
+    //#endif
+
     /** A texture that inverts what is behind it, like the crosshair. */
     //#if <=1.21.1
     public void invertTexture(ResourceLocation texture, int x, int y, int u, int v, int width, int height,
@@ -390,6 +418,59 @@ public final class Draw implements Canvas {
         sprite(left ? "hud/hotbar_offhand_left" : "hud/hotbar_offhand_right", x, screenHeight - 23, 29, 24);
         //#endif
     }
+
+    /** The item alone, without its stack count and damage bar. */
+    public void itemOnly(ItemStack stack, int x, int y) {
+        //#if <=1.21.1
+        g.renderItem(stack, x, y);
+        //#else
+        g.item(stack, x, y);
+        //#endif
+    }
+
+    /** A 1:1 part of vanilla's hotbar background, for slot shaped things. */
+    public void hotbarPart(int x, int y, int u, int v, int width, int height) {
+        //#if 1.20.1
+        texture(id("minecraft", "textures/gui/widgets.png"), x, y, u, v, width, height, 256, 256, -1);
+        //#elif 1.21.1
+        RenderSystem.enableBlend();
+        g.blitSprite(id("minecraft", "hud/hotbar"), 182, 22, u, v, x, y, width, height);
+        //#else
+        g.blitSprite(TEXTURED, id("minecraft", "hud/hotbar"), 182, 22, u, v, x, y, width, height);
+        //#endif
+    }
+
+    /** The box behind an effect in the inventory, stretched to any width. */
+    public void effectBox(int x, int y, int width) {
+        //#if >=26.1.2
+        sprite("container/inventory/effect_background", x, y, width, EFFECT_BOX_HEIGHT);
+        //#else
+        // The left part and the right edge, with the plain middle repeated for long names
+        int inner = width - EFFECT_BOX_EDGE;
+        int drawn = Math.min(inner, EFFECT_BOX_WIDTH - EFFECT_BOX_EDGE);
+        effectBoxPart(x, y, 0, drawn);
+        while (drawn < inner) {
+            int piece = Math.min(inner - drawn, EFFECT_BOX_MIDDLE_WIDTH);
+            effectBoxPart(x + drawn, y, EFFECT_BOX_MIDDLE_U, piece);
+            drawn += piece;
+        }
+        effectBoxPart(x + inner, y, EFFECT_BOX_WIDTH - EFFECT_BOX_EDGE, EFFECT_BOX_EDGE);
+        //#endif
+    }
+    //#if 1.20.1
+
+    private void effectBoxPart(int x, int y, int u, int width) {
+        texture(id("minecraft", "textures/gui/container/inventory.png"), x, y, u, 166, width, EFFECT_BOX_HEIGHT,
+                256, 256, -1);
+    }
+    //#elif 1.21.1
+
+    private void effectBoxPart(int x, int y, int u, int width) {
+        RenderSystem.enableBlend();
+        g.blitSprite(id("minecraft", "container/inventory/effect_background_large"), EFFECT_BOX_WIDTH,
+                EFFECT_BOX_HEIGHT, u, 0, x, y, width, EFFECT_BOX_HEIGHT);
+    }
+    //#endif
 
     /** With its stack count and damage bar. */
     public void item(ItemStack stack, int x, int y) {
