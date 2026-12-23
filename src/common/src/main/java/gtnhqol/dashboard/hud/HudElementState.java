@@ -1,5 +1,7 @@
 package gtnhqol.dashboard.hud;
 
+import gtnhqol.dashboard.infotext.InfoTextBlock;
+
 /**
  * What the player changed about one HUD element. Saved as JSON, with the same names as the 1.7.10 mod.
  *
@@ -37,8 +39,7 @@ public class HudElementState {
     public boolean detached;
     public String[] avoid;
     public AvoidSide avoidFirstSide;
-    /** Info Text block, kept as it is in the file. */
-    public com.google.gson.JsonElement infoText;
+    public InfoTextBlock infoText;
 
     boolean isDefault() {
         return visible == null && !moved

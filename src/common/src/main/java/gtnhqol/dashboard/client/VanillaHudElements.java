@@ -1,5 +1,6 @@
 package gtnhqol.dashboard.client;
 
+import gtnhqol.dashboard.client.infotext.InfoTextElements;
 import gtnhqol.dashboard.hud.BarSlot;
 import gtnhqol.dashboard.hud.DashboardConfig;
 import gtnhqol.dashboard.hud.HudBounds;
@@ -105,6 +106,7 @@ public final class VanillaHudElements {
         InventoryHud.register();
         ArmorHud.register();
         PickupFeed.register();
+        InfoTextElements.register();
     }
 
     private static void drawBarSample(String part, Draw draw, int x, int y) {

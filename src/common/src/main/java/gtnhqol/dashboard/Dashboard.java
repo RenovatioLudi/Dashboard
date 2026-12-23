@@ -5,6 +5,7 @@ import gtnhqol.dashboard.client.BarThemes;
 import gtnhqol.dashboard.client.Compat;
 import gtnhqol.dashboard.client.ImageElements;
 import gtnhqol.dashboard.client.Keys;
+import gtnhqol.dashboard.client.infotext.InfoTextElements;
 import gtnhqol.dashboard.client.VanillaHudElements;
 import gtnhqol.dashboard.client.gui.GuiHudEditor;
 import gtnhqol.dashboard.hud.HudEnv;
@@ -41,6 +42,7 @@ public final class Dashboard {
 
     /** Called at the end of every client tick. */
     public static void onClientTick() {
+        InfoTextElements.tick();
         if (Keys.openEditor == null) {
             return;
         }

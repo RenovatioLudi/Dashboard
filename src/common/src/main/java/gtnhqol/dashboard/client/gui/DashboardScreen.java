@@ -37,6 +37,9 @@ public abstract class DashboardScreen extends Screen {
     private CharacterEvent characterEvent;
     //#endif
 
+    //#if >=26.1.2
+    private boolean textWanted;
+    //#endif
     private final Set<Integer> heldKeys = new HashSet<>();
     private boolean repeat;
     protected int mouseX;
@@ -64,6 +67,28 @@ public abstract class DashboardScreen extends Screen {
     }
 
     protected void typed() {
+    }
+
+    /** The typed character, in typed(). */
+    protected String typedText() {
+        //#if <=1.21.1
+        return String.valueOf(typed);
+        //#else
+        return characterEvent.codepointAsString();
+        //#endif
+    }
+
+    /**
+     * For screens with their own text boxes, every frame. Since 26.1 the game only sends typed characters while
+     * something asks for text. The game's own text boxes ask by themselves.
+     */
+    protected void wantText(boolean wanted) {
+        //#if >=26.1.2
+        if (wanted != textWanted) {
+            textWanted = wanted;
+            minecraft.onTextInputFocusChange(this, wanted);
+        }
+        //#endif
     }
 
     protected boolean isLeft(int button) {
@@ -188,6 +213,7 @@ public abstract class DashboardScreen extends Screen {
 
     @Override
     public void removed() {
+        wantText(false);
         heldKeys.clear();
         Compat.MOUSE_DOWN.clear();
     }

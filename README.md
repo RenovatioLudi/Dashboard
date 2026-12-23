@@ -5,7 +5,8 @@ A port of [Dashboard](https://github.com/GTNewHorizons/Dashboard) from GT New Ho
 affiliated with the GTNH team.
 
 This version moves, resizes and hides the parts of Minecraft's own HUD, changes how they look, and adds a few elements
-of its own. The original can also show custom text and move other mods' HUD. Those are not ported yet.
+of its own, including your own text with live values. The original can also move other mods' HUD. That is not ported
+yet.
 
 ## Using it
 
@@ -62,6 +63,12 @@ The editor's **Customize** button opens the look settings:
   scroll over a picture to zoom and drag to look around. **Show/Hide Pictures** in Controls has no key by default.
 
 Inventory, armor and item pickups start hidden. Right-click them in the editor to show them.
+
+### Info Text
+
+The editor's **Info Text** button lets you put your own text on the HUD. A line can hold live values such as `{x}`,
+`{fps}` or `{biome}`, conditions such as `{if light < 8}...{end_if}`, colors, styles and icons. The **Tags** and
+**Preset Lines** boxes list what there is. Each block of text is its own element that you can move and resize.
 
 There are three layouts. Bind **Next HUD Layout** to switch between them.
 

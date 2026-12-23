@@ -3,6 +3,7 @@ package gtnhqol.dashboard.hud;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
+import gtnhqol.dashboard.infotext.InfoTextBlock;
 import java.io.File;
 import java.io.Reader;
 import java.io.Writer;
@@ -25,6 +26,7 @@ public final class HudLayout {
 
     public static final int MAX_SIZE_STEP = 5;
     public static final int LAYOUT_COUNT = 3;
+    public static final String INFO_TEXT_PREFIX = "dashboard:info_text_";
     private static final int MAX_ATTACH_DEPTH = 16;
     private static final Map<String, Integer> DEFAULT_SIZE_STEPS = new HashMap<>();
 
@@ -507,6 +509,54 @@ public final class HudLayout {
         changed = true;
     }
 
+    /** The active layout's Info Text blocks, by element id. */
+    public static Map<String, InfoTextBlock> getInfoTextBlocks() {
+        Map<String, InfoTextBlock> blocks = new LinkedHashMap<>();
+        for (Map.Entry<String, HudElementState> entry : getStates().entrySet()) {
+            if (entry.getValue().infoText != null) {
+                blocks.put(entry.getKey(), entry.getValue().infoText);
+            }
+        }
+        return blocks;
+    }
+
+    /** An empty block with the first free number. Returns its element id. */
+    public static String addInfoTextBlock() {
+        int number = 1;
+        while (getStates().containsKey(INFO_TEXT_PREFIX + number)) {
+            number++;
+        }
+        String id = INFO_TEXT_PREFIX + number;
+        HudElementState state = new HudElementState();
+        state.infoText = new InfoTextBlock();
+        getStates().put(id, state);
+        markChanged();
+        return id;
+    }
+
+    /** Elements attached to it stay where they are, and no element keeps avoiding it. */
+    public static void removeInfoTextBlock(String id, int screenWidth, int screenHeight) {
+        for (Map.Entry<String, HudElementState> entry : new ArrayList<>(getStates().entrySet())) {
+            HudElementState state = entry.getValue();
+            if (id.equals(state.attachedTo)) {
+                HudElement element = HudRegistry.getElement(entry.getKey());
+                if (element != null) {
+                    detach(element, screenWidth, screenHeight);
+                } else {
+                    state.attachedTo = null;
+                    state.moved = false;
+                }
+            }
+            if (state.avoid != null) {
+                state.avoid = Arrays.stream(state.avoid)
+                        .filter(avoided -> !avoided.equals(id))
+                        .toArray(String[]::new);
+            }
+        }
+        getStates().remove(id);
+        markChanged();
+    }
+
     /** From 1 to {@link #LAYOUT_COUNT}. */
     public static int getActiveLayout() {
         return clamp(DashboardConfig.get().activeLayout, 1, LAYOUT_COUNT);
@@ -581,7 +631,15 @@ public final class HudLayout {
 
     /** Null for an empty file. */
     static Map<String, HudElementState> readStates(Reader reader) {
-        return GSON.fromJson(reader, STATES_TYPE);
+        Map<String, HudElementState> states = GSON.fromJson(reader, STATES_TYPE);
+        if (states != null) {
+            for (HudElementState state : states.values()) {
+                if (state != null && state.infoText != null) {
+                    state.infoText.repair();
+                }
+            }
+        }
+        return states;
     }
 
     static void writeStates(Map<String, HudElementState> states, Writer writer) {

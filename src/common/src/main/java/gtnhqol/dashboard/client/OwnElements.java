@@ -1,5 +1,6 @@
 package gtnhqol.dashboard.client;
 
+import gtnhqol.dashboard.client.infotext.InfoTextElements;
 import gtnhqol.dashboard.hud.HudBounds;
 import gtnhqol.dashboard.hud.HudElement;
 import gtnhqol.dashboard.hud.HudRegistry;
@@ -46,6 +47,7 @@ public final class OwnElements {
         InventoryHud.render(draw);
         ArmorHud.render(draw);
         PickupFeed.render(draw);
+        InfoTextElements.render(draw);
         BarNumbers.draw(draw);
     }
 }

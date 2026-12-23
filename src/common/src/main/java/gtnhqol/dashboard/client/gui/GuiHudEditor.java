@@ -64,6 +64,8 @@ public class GuiHudEditor extends DashboardScreen {
     private final List<List<Button>> buttonRows = new ArrayList<>();
     private final Map<Button, Runnable> actions = new IdentityHashMap<>();
     private final Map<Button, Toggle> toggles = new IdentityHashMap<>();
+    private Button customizeButton;
+    private Button infoTextButton;
     private Button modsButton;
     private ModFilterDropdown modFilter;
     private Button elementsButton;
@@ -107,7 +109,10 @@ public class GuiHudEditor extends DashboardScreen {
         buttonRows.add(toggleRow);
 
         List<Button> screenRow = new ArrayList<>();
-        screenRow.add(button("customize", () -> Compat.setScreen(new CustomizeScreen(this))));
+        customizeButton = button("customize", () -> Compat.setScreen(new CustomizeScreen(this)));
+        screenRow.add(customizeButton);
+        infoTextButton = button("info_text", () -> Compat.setScreen(new InfoTextScreen(this)));
+        screenRow.add(infoTextButton);
         buttonRows.add(screenRow);
 
         List<Button> actionRow = new ArrayList<>();
@@ -508,6 +513,15 @@ public class GuiHudEditor extends DashboardScreen {
                 lines.add(translate("button." + toggle.name + (toggle.on.getAsBoolean() ? ".on" : ".off")));
             }
         });
+        if (isOver(customizeButton, mouseX, mouseY)) {
+            lines.add(translate("customize_tooltip"));
+            lines.add(noteLine("customize_tooltip.bars"));
+            lines.add(noteLine("customize_tooltip.sections"));
+        }
+        if (isOver(infoTextButton, mouseX, mouseY)) {
+            lines.add(translate("info_text_tooltip"));
+            lines.add(noteLine("info_text_tooltip.content"));
+        }
         if (!elementList.isOpen() && isOver(elementsButton, mouseX, mouseY)) {
             lines.add(translate("elements_tooltip"));
             lines.add(noteLine("elements_tooltip.hover"));

@@ -28,6 +28,18 @@ public final class Colors {
     /** Behind the settings of an open bar on the Customize screen. */
     public static final int BAR_SETTINGS = 0x40000000;
 
+    /** The Info Text editor's lines, and their colored parts with syntax highlight on. */
+    public static final int TEXT_INPUT = 0xE0E0E0;
+    public static final int SYNTAX_SYMBOL = 0xA0A0A0;
+    public static final int SYNTAX_TAG = 0x55FFFF;
+    public static final int SYNTAX_KEYWORD = 0xFFAA00;
+    public static final int SYNTAX_NUMBER = 0x80C0FF;
+    public static final int SYNTAX_QUOTED = 0x55FF55;
+    public static final int SYNTAX_FORMAT = 0xFF55FF;
+    public static final int SYNTAX_ICON = 0xFFFF55;
+    public static final int SYNTAX_MISTAKE = 0xFF5555;
+    public static final int MISTAKE_BORDER = 0xFFFF5555;
+
     public static final int SCROLLBAR_TRACK = 0x50A0A0A0;
     public static final int SCROLLBAR_HANDLE = 0xFFE0E0E0;
     public static final int SCROLLBAR_HANDLE_HOVERED = 0xFFFFFFA0;

@@ -1,0 +1,196 @@
+package gtnhqol.dashboard.client.gui;
+
+import gtnhqol.dashboard.client.Colors;
+import gtnhqol.dashboard.client.Compat;
+import gtnhqol.dashboard.client.Draw;
+import gtnhqol.dashboard.infotext.InfoTag;
+import gtnhqol.dashboard.infotext.InfoTags;
+import gtnhqol.dashboard.infotext.InfoTextColors;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Consumer;
+
+/** The Info Text editor's list of tags, in groups, as entries to click into a line. */
+final class InfoTextTagsBox extends InfoTextListBox<InfoTextTagsBox.TagEntry> {
+
+    private static final int ENTRY_PADDING = 3;
+    private static final int ENTRY_GAP = 3;
+    private static final String[] FORMATS = { "round", "floor", "decimals=1", "short", "separators", "percent",
+            "time" };
+    private static final String[] ICONS = { "held", "helmet", "chestplate", "leggings", "boots", "hotbar_1", "clock",
+            "effects", "effect:speed" };
+    /** The codes the 1.7.10 mod gets from its font renderer: the tag, its tooltip's name and its kind. */
+    private static final String[][] EXTRA_COLORS = { { "#FF8800", "hex", "extra_color" },
+            { "gradient #FF0000 #00FF00", "gradient", "extra_color" }, { "rainbow", "rainbow", "extra_color" },
+            { "wave", "wave", "extra_style" }, { "upside_down", "upside_down", "extra_style" },
+            { "shadow #FF0000", "shadow_color", "extra_style" } };
+
+    private final List<Row> rows = new ArrayList<>();
+
+    /** onPick gets the clicked tag, like "{x}", or format, like "|round". */
+    InfoTextTagsBox(Consumer<String> onPick) {
+        super(onPick);
+    }
+
+    /**
+     * Each group under its heading, its entries filling each row and wrapping to the next one when out of room. The
+     * colors, icons and number formats come last.
+     */
+    @Override
+    void buildRows() {
+        rows.clear();
+        Map<String, List<TagEntry>> groups = new LinkedHashMap<>();
+        for (InfoTag tag : InfoTags.getAll()) {
+            if (tag.getGroup() == null) {
+                continue;
+            }
+            groups.computeIfAbsent(tag.getGroup(), group -> new ArrayList<>())
+                    .add(new TagEntry(InfoTags.getShortestTag(tag), tag.getTooltipKey(), null));
+        }
+        List<TagEntry> colors = new ArrayList<>();
+        for (InfoTextColors.Format format : InfoTextColors.Format.values()) {
+            colors.add(new TagEntry(format.getTag(), format.getTooltipKey(),
+                    format.isColor() ? "minecraft_color" : "minecraft_style"));
+        }
+        for (String[] color : EXTRA_COLORS) {
+            colors.add(new TagEntry("{" + color[0] + "}", "dashboard.info_text.angelica." + color[1], color[2]));
+        }
+        groups.put("colors", colors);
+        List<TagEntry> icons = new ArrayList<>();
+        for (String icon : ICONS) {
+            icons.add(new TagEntry("{icon:" + icon + "}", "dashboard.info_text.icon." + icon, null));
+        }
+        groups.put("icons", icons);
+        List<TagEntry> formats = new ArrayList<>();
+        for (String format : FORMATS) {
+            formats.add(new TagEntry("|" + format, "dashboard.info_text.format." + format.split("=")[0], null));
+        }
+        groups.put("formats", formats);
+        String query = getQuery();
+        int left = bounds.x + PADDING;
+        for (Map.Entry<String, List<TagEntry>> group : groups.entrySet()) {
+            String heading = translate("group." + group.getKey());
+            List<TagEntry> shown = getMatches(group.getValue(), heading, query);
+            if (shown.isEmpty()) {
+                continue;
+            }
+            rows.add(new Row(heading));
+            Row row = new Row(null);
+            int entryX = left;
+            TagEntry previous = null;
+            for (TagEntry entry : shown) {
+                boolean newKind = previous != null && !Objects.equals(entry.kind, previous.kind);
+                previous = entry;
+                entry.width = Draw.font().width(entry.text) + ENTRY_PADDING * 2;
+                if (newKind || entryX + entry.width > getRowsRight() && !row.entries.isEmpty()) {
+                    rows.add(row);
+                    row = new Row(null);
+                    row.startsKind = newKind;
+                    entryX = left;
+                }
+                entry.x = entryX;
+                row.entries.add(entry);
+                entryX += entry.width + ENTRY_GAP;
+            }
+            rows.add(row);
+        }
+    }
+
+    /** The whole group when its heading matches, otherwise the entries whose text or tooltip does. */
+    private static List<TagEntry> getMatches(List<TagEntry> entries, String heading, String query) {
+        if (query.isEmpty() || matches(heading, query)) {
+            return entries;
+        }
+        List<TagEntry> shown = new ArrayList<>();
+        for (TagEntry entry : entries) {
+            if (matches(entry.text, query) || matches(Compat.translate(entry.tooltipKey), query)) {
+                shown.add(entry);
+            }
+        }
+        return shown;
+    }
+
+    @Override
+    int getRowCount() {
+        return rows.size();
+    }
+
+    @Override
+    void drawRow(Draw draw, int index, int rowY, TagEntry hovered) {
+        Row row = rows.get(index);
+        if (row.heading != null) {
+            drawHeading(draw, row.heading, rowY);
+        }
+        for (TagEntry entry : row.entries) {
+            draw.fill(entry.x, rowY, entry.x + entry.width, rowY + ROW_HEIGHT - 1, Colors.SECTION_HEADER);
+            draw.textShadow(entry.text, entry.x + ENTRY_PADDING, rowY + 2,
+                    entry == hovered ? Colors.BUTTON_TEXT_HOVERED : Colors.BUTTON_TEXT);
+        }
+    }
+
+    @Override
+    boolean isHeading(int index) {
+        return rows.get(index).heading != null;
+    }
+
+    @Override
+    boolean startsKind(int index) {
+        return rows.get(index).startsKind;
+    }
+
+    @Override
+    TagEntry getItemAt(int index, int mouseX) {
+        for (TagEntry entry : rows.get(index).entries) {
+            if (mouseX >= entry.x && mouseX < entry.x + entry.width) {
+                return entry;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    String getText(TagEntry entry) {
+        return entry.text;
+    }
+
+    @Override
+    List<String> getTooltip(TagEntry entry) {
+        String[] parts = Compat.translate(entry.tooltipKey).split("\n", 2);
+        List<String> lines = new ArrayList<>();
+        lines.add(parts[0]);
+        if (parts.length > 1) {
+            InfoTextScreen.addGrayLines(lines, parts[1]);
+        }
+        return lines;
+    }
+
+    /** A group's heading, or a row of its tags. */
+    private static final class Row {
+
+        private final String heading;
+        private final List<TagEntry> entries = new ArrayList<>();
+        private boolean startsKind;
+
+        private Row(String heading) {
+            this.heading = heading;
+        }
+    }
+
+    static final class TagEntry {
+
+        private final String text;
+        private final String tooltipKey;
+        private final String kind;
+        private int x;
+        private int width;
+
+        private TagEntry(String text, String tooltipKey, String kind) {
+            this.text = text;
+            this.tooltipKey = tooltipKey;
+            this.kind = kind;
+        }
+    }
+}

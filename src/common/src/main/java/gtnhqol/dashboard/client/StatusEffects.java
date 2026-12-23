@@ -379,11 +379,12 @@ public final class StatusEffects {
         scaled(draw, text, x, textY, scale, color, config().statusEffectTextOutline);
     }
 
-    private static void drawIcon(Draw draw, Effect effect, int x, int y, int tint) {
+    /** The effect's own icon, 18 by 18. */
+    public static void drawIcon(Draw draw, MobEffect type, int x, int y, int tint) {
         //#if <=1.21.1
-        ResourceLocation id = BuiltInRegistries.MOB_EFFECT.getKey(effect.type);
+        ResourceLocation id = BuiltInRegistries.MOB_EFFECT.getKey(type);
         //#else
-        Identifier id = BuiltInRegistries.MOB_EFFECT.getKey(effect.type);
+        Identifier id = BuiltInRegistries.MOB_EFFECT.getKey(type);
         //#endif
         if (id != null) {
             draw.texture(Draw.id(id.getNamespace(), "textures/mob_effect/" + id.getPath() + ".png"), x, y, 0, 0,
@@ -402,7 +403,7 @@ public final class StatusEffects {
             float alpha = EffectMath.pulseAlpha(effect.ticks, pulseTicks(), isPermanent(effect));
             int color = Math.max(4, Math.round(alpha * 255)) << 24 | 0xFFFFFF;
             if (config().statusEffectIcon) {
-                drawIcon(draw, effect, x + ICON_X, y + ICON_Y, color);
+                drawIcon(draw, effect.type, x + ICON_X, y + ICON_Y, color);
             }
             if (isLevelOnIcon()) {
                 drawIconLevel(draw, effect, x, y, color);

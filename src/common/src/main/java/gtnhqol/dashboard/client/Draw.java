@@ -14,6 +14,7 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.math.Axis;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 //#elif <=26.3
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -104,6 +105,24 @@ public final class Draw implements Canvas {
         g.drawString(font(), text, x, y, opaque(color), shadow);
         //#else
         g.text(font(), text, x, y, opaque(color), shadow);
+        //#endif
+    }
+
+    /** Text that carries its own colors and styles; color is for the parts without one. */
+    public void text(Component text, int x, int y, int color, boolean shadow) {
+        //#if <=1.21.1
+        g.drawString(font(), text, x, y, opaque(color), shadow);
+        //#else
+        g.text(font(), text, x, y, opaque(color), shadow);
+        //#endif
+    }
+
+    /** Marks a text field's selection, like the game's own text fields. */
+    public void selection(int x0, int y0, int x1, int y1) {
+        //#if <=1.21.1
+        g.fill(RenderType.guiTextHighlight(), x0, y0, x1, y1, 0xFF0000FF);
+        //#else
+        g.textHighlight(x0, y0, x1, y1, true);
         //#endif
     }
 

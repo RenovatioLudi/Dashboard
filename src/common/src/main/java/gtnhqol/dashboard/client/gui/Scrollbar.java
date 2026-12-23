@@ -44,6 +44,20 @@ final class Scrollbar {
         first = clamp(first + steps, getLastFirst());
     }
 
+    /** Scrolls the least needed for this step to be in view. */
+    void scrollTo(int step) {
+        if (step < first) {
+            first = step;
+        } else if (step >= first + visible) {
+            first = step - visible + 1;
+        }
+        first = clamp(first, getLastFirst());
+    }
+
+    boolean contains(int mouseX, int mouseY) {
+        return isNeeded() && track.contains(mouseX, mouseY);
+    }
+
     void scrollToTop() {
         first = 0;
     }

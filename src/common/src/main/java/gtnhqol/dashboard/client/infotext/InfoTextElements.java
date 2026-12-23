@@ -1,0 +1,215 @@
+package gtnhqol.dashboard.client.infotext;
+
+import gtnhqol.dashboard.client.Compat;
+import gtnhqol.dashboard.client.Draw;
+import gtnhqol.dashboard.client.Hud;
+import gtnhqol.dashboard.hud.HudBounds;
+import gtnhqol.dashboard.hud.HudElement;
+import gtnhqol.dashboard.hud.HudLayout;
+import gtnhqol.dashboard.hud.HudRegistry;
+import gtnhqol.dashboard.infotext.InfoTags;
+import gtnhqol.dashboard.infotext.InfoTextBlock;
+import gtnhqol.dashboard.infotext.InfoTextIcon;
+import gtnhqol.dashboard.infotext.InfoTextLine;
+import gtnhqol.dashboard.infotext.InfoTextMistake;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The player's Info Text blocks. Each is an element that lives in the layout file, so every layout has its own. An
+ * element stays registered once seen, and is only active while the current layout has its block.
+ */
+public final class InfoTextElements {
+
+    public static final int LINE_HEIGHT = 10;
+    static final int ICON_SIZE = InfoTextLine.ICON_SIZE;
+    private static final int MARGIN = 2;
+    private static final int EMPTY_WIDTH = 40;
+    private static final int MAX_READ_LINES = 4096;
+
+    /** Every block seen in any layout, by element id. */
+    private static final Map<String, Block> BLOCKS = new LinkedHashMap<>();
+    /** Forgets the line used longest ago once full. */
+    private static final Map<String, InfoTextLine> READ_LINES = new LinkedHashMap<>(16, 0.75F, true) {
+
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, InfoTextLine> eldest) {
+            return size() > MAX_READ_LINES;
+        }
+    };
+
+    private InfoTextElements() {
+    }
+
+    /** Once all mods have added their effects. */
+    public static void register() {
+        InfoTags.tick = Compat::guiTicks;
+        InfoTextLine.width = InfoTextDraw::width;
+        InfoTextLine.spaceWidth = () -> Draw.font().width(" ");
+        InfoTextLine.icons = InfoTextIcons::find;
+        VanillaInfoTags.register();
+        PotionInfoTags.register();
+        HudRegistry.addLayoutListener(InfoTextElements::refresh);
+        refresh();
+    }
+
+    private static void refresh() {
+        // Read first, since loading another layout calls this again
+        Map<String, InfoTextBlock> active = HudLayout.getInfoTextBlocks();
+        for (Block block : BLOCKS.values()) {
+            block.text = null;
+        }
+        for (Map.Entry<String, InfoTextBlock> entry : active.entrySet()) {
+            BLOCKS.computeIfAbsent(entry.getKey(), Block::new).text = entry.getValue();
+        }
+    }
+
+    /** Every client tick. */
+    public static void tick() {
+        VanillaInfoTags.tick();
+    }
+
+    public static void render(Draw draw) {
+        for (Block block : BLOCKS.values()) {
+            if (block.text != null && HudRegistry.shouldRender(block.element)) {
+                int screenWidth = Hud.screenWidth();
+                int screenHeight = Hud.screenHeight();
+                draw.push(HudRegistry.getTransform(block.element, screenWidth, screenHeight));
+                draw(draw, block.text, block.element.getDefaultBounds(screenWidth, screenHeight), false);
+                draw.pop();
+            }
+        }
+    }
+
+    /** The name the player gave it, or the number from its id. */
+    public static String getName(String elementId, InfoTextBlock text) {
+        return text != null && text.name != null && !text.name.isEmpty() ? text.name
+                : elementId.substring(HudLayout.INFO_TEXT_PREFIX.length());
+    }
+
+    /** As wide as the longest shown line and as tall as the shown lines, at the given top left corner. */
+    public static HudBounds measure(InfoTextBlock text, int x, int y) {
+        int width = 0;
+        int shownLines = 0;
+        if (text != null) {
+            for (String line : text.lines) {
+                InfoTextLine.Shown shown = read(line).getShown(false);
+                if (shown != null) {
+                    width = Math.max(width, shown.getWidth());
+                    shownLines++;
+                }
+            }
+        }
+        if (shownLines == 0) {
+            return new HudBounds(x, y, EMPTY_WIDTH, LINE_HEIGHT - 1);
+        }
+        return new HudBounds(x, y, Math.max(width, 1), shownLines * LINE_HEIGHT - 1);
+    }
+
+    private static InfoTextLine read(String line) {
+        InfoTextLine read = READ_LINES.get(line);
+        if (read == null) {
+            read = InfoTextLine.read(line);
+            READ_LINES.put(line, read);
+        }
+        return read;
+    }
+
+    public static boolean hasMistakes(String line) {
+        return !read(line).getMistakes().isEmpty();
+    }
+
+    /** What is written wrong in the line. */
+    public static List<String> getMistakes(String line) {
+        List<String> texts = new ArrayList<>();
+        for (InfoTextMistake mistake : read(line).getMistakes()) {
+            texts.add(getText(mistake));
+        }
+        return texts;
+    }
+
+    public static String getText(InfoTextMistake mistake) {
+        return Compat.translate("dashboard.info_text.mistake." + mistake.getKey(), mistake.getDetail());
+    }
+
+    /** How many of the first lines are shown right now, leaving out those an if hides. */
+    public static int countShownLines(InfoTextBlock text, int lines, boolean markMistakes) {
+        int shown = 0;
+        for (int i = 0; i < Math.min(lines, text.lines.size()); i++) {
+            if (read(text.lines.get(i)).getShown(markMistakes) != null) {
+                shown++;
+            }
+        }
+        return shown;
+    }
+
+    /**
+     * Each shown line aligned inside the bounds. Also the editor's preview, so both always look the same, except that
+     * the preview marks mistakes red.
+     */
+    public static void draw(Draw draw, InfoTextBlock text, HudBounds bounds, boolean markMistakes) {
+        if (text == null) {
+            return;
+        }
+        int y = bounds.y;
+        for (String typed : text.lines) {
+            InfoTextLine.Shown shown = read(typed).getShown(markMistakes);
+            if (shown == null) {
+                continue;
+            }
+            int x = switch (text.alignment) {
+                case CENTER -> bounds.x + (bounds.width - shown.getWidth()) / 2;
+                case RIGHT -> bounds.getRight() - shown.getWidth();
+                default -> bounds.x;
+            };
+            InfoTextDraw.draw(draw, shown.getText(), x, y);
+            for (int i = 0; i < shown.getIconCount(); i++) {
+                ((InfoTextIcons.Drawn) shown.getIcon(i)).draw(draw, x + shown.getIconX(i), y);
+            }
+            y += LINE_HEIGHT;
+        }
+    }
+
+    /** What {icon:name} shows right now, at half size. Nothing for an unknown name or an empty slot. */
+    public static void drawIcon(Draw draw, String name, int x, int y) {
+        InfoTextIcon icon = InfoTextLine.findIcon(name);
+        if (icon != null) {
+            ((InfoTextIcons.Drawn) icon).draw(draw, x, y);
+        }
+    }
+
+    /** Text with color codes, as it looks in a block. For the editor. */
+    public static void drawText(Draw draw, String text, int x, int y) {
+        InfoTextDraw.draw(draw, text, x, y);
+    }
+
+    public static int textWidth(String text) {
+        return InfoTextDraw.width(text);
+    }
+
+    private static final class Block {
+
+        private final HudElement element;
+        private InfoTextBlock text;
+
+        private Block(String elementId) {
+            element = new HudElement(elementId, this::getDefaultBounds)
+                    .setActiveCheck(() -> text != null)
+                    .setDisplayName(() -> Compat.translate("dashboard.element.info_text", getName(elementId, text)));
+            element.setPreview((canvas, screenWidth, screenHeight) -> {
+                Draw draw = (Draw) canvas;
+                draw.push(HudRegistry.getTransform(element, screenWidth, screenHeight));
+                InfoTextElements.draw(draw, text, element.getDefaultBounds(screenWidth, screenHeight), false);
+                draw.pop();
+            });
+            HudRegistry.register(element);
+        }
+
+        /** In the top left corner. */
+        private HudBounds getDefaultBounds(int screenWidth, int screenHeight) {
+            return measure(text, MARGIN, MARGIN);
+        }
+    }
+}
