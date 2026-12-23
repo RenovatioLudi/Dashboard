@@ -25,6 +25,11 @@ final class FabricHud {
 
     static void register() {
         HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("dashboard", "frame_start"), frameStart());
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("dashboard", "own_elements"), ownElements());
+    }
+
+    /** Wraps vanilla's parts. Once every mod has started, so that what one of them put in their place moves too. */
+    static void wrapVanilla() {
         // The hotbar holds the off hand, which may show while the hotbar is hidden
         wrap(vanilla("hotbar"), "hotbar", true);
         wrap(vanilla("health_bar"), StackedRows.HEALTH, false);
@@ -38,7 +43,6 @@ final class FabricHud {
         wrap(vanilla("scoreboard"), "scoreboard", false);
         wrap(vanilla("overlay_message"), "action_bar", false);
         wrap(vanilla("title_and_subtitle"), "title", false);
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("dashboard", "own_elements"), ownElements());
     }
 
     private static void startFrame(GuiGraphicsExtractor graphics) {

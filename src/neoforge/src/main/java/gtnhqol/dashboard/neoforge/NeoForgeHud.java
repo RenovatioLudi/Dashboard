@@ -88,7 +88,9 @@ final class NeoForgeHud {
         movingOthers = part != null;
         if (movingOthers) {
             heightAtPre = measures(part) ? height(part) : 0;
-            Hud.follow(new Draw(e.getGuiGraphics()), part, false);
+            // Also for a replacement that sends the Post event itself
+            heightBefore = heightAtPre;
+            Hud.follow(new Draw(e.getGuiGraphics()), part);
         }
     }
 
@@ -97,14 +99,19 @@ final class NeoForgeHud {
             return;
         }
         movingOthers = false;
-        Hud.unfollow(new Draw(e.getGuiGraphics()));
+        Draw draw = new Draw(e.getGuiGraphics());
+        Hud.unfollow(draw);
         String part = PARTS.get(e.getName());
-        if (e.isCanceled()) {
-            Hud.replaced(part);
-            if (measures(part)) {
-                StackedRows.before(part, heightAtPre);
-                StackedRows.after(part, height(part));
-            }
+        if (!e.isCanceled()) {
+            return;
+        }
+        if (measures(part)) {
+            StackedRows.before(part, heightAtPre);
+        }
+        Hud.replaced(draw, part);
+        if (measures(part)) {
+            setHeight(part, Hud.replacedHeight(part, heightAtPre, height(part)));
+            StackedRows.after(part, height(part));
         }
     }
 
@@ -163,7 +170,7 @@ final class NeoForgeHud {
         if (part == null) {
             String under = ModHud.partUnder(e.getName().toString());
             if (under != null) {
-                Hud.follow(new Draw(e.getGuiGraphics()), under, true);
+                Hud.follow(new Draw(e.getGuiGraphics()), under);
             } else if (isOtherMods(e.getName().getNamespace())) {
                 ModHud.begin(new Draw(e.getGuiGraphics()), e.getName().toString(), e.getName().getNamespace());
             }

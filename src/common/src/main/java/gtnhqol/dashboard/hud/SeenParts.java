@@ -21,6 +21,8 @@ public final class SeenParts {
     public static final class Seen {
 
         public String mod;
+        /** Whether {@code mod} was an installed mod's id, so that its part can go when the mod does. */
+        public boolean isMod;
         public int x;
         public int y;
         public int width;

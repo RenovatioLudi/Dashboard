@@ -7,7 +7,6 @@ import gtnhqol.dashboard.client.ModHud;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.FormattedCharSequence;
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -48,11 +47,7 @@ public abstract class ModHudTextMixin {
 
     @Unique
     private static void dashboard$drawn(Matrix4f matrix, float x, float y, int width) {
-        Vector3f corner = new Vector3f();
-        for (int i = 0; i < 4; i++) {
-            matrix.transformPosition(i < 2 ? x : x + width, i % 2 == 0 ? y : y + 9, 0, corner);
-            ModHud.drawn(corner.x, corner.y, corner.x, corner.y);
-        }
+        ModHud.drawn(matrix, x, y, x + width, y + 9);
     }
     //#endif
 }

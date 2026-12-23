@@ -132,16 +132,15 @@ public final class Hud {
     }
 
     /**
-     * Sends what another mod draws around a part to wherever the part is, and leaves it out with a hidden part.
-     * Overlays on vanilla's icons, like AppleSkin's, are also left out over a themed bar, which has no icons to sit
-     * on. Call unfollow after drawing.
+     * Sends what another mod draws around a part to wherever the part is. It is left out with a hidden part, and with a
+     * themed bar, since it was made for vanilla's icons. Call unfollow after drawing.
      */
-    public static void follow(Draw draw, String part, boolean overlay) {
+    public static void follow(Draw draw, String part) {
         HudElement element = element(part);
         HudRegistry.Transform transform = HudRegistry.Transform.NONE;
         if (element != null) {
             boolean gone = !HudLayout.isVisible(element) || HudRegistry.isHidingContent(element)
-                    || overlay && ThemedBars.themeOf(part) != null;
+                    || ThemedBars.themeOf(part) != null;
             transform = gone ? HudRegistry.Transform.INVISIBLE
                     : HudRegistry.getTransform(element, screenWidth(), screenHeight());
         }
@@ -156,12 +155,37 @@ public final class Hud {
         }
     }
 
-    /** Another mod drew the part in place of vanilla. It still counts as showing. */
-    public static void replaced(String part) {
-        HudElement element = element(part);
-        if (element != null) {
-            HudRegistry.shouldRender(element);
+    /**
+     * For after another mod drew the part in place of vanilla. It still counts as showing, a chosen theme is drawn over
+     * the replacement, which follow has hidden, and Dashboard's status effects are drawn all the same.
+     */
+    public static void replaced(Draw draw, String part) {
+        if (part.equals("status_effects")) {
+            begin(draw, part);
+        } else if (VanillaHudElements.isShowing(part)) {
+            // Not begin and end for the hotbar, which would add the slot numbers to the other mod's
+            if (part.equals("hotbar")) {
+                HudElement element = element(part);
+                if (element != null) {
+                    HudRegistry.shouldRender(element);
+                }
+            } else if (begin(draw, part)) {
+                end(draw, part);
+            }
         }
+    }
+
+    /** The stack's height after another mod drew a row itself: nothing for a hidden row, one line for a themed one. */
+    public static int replacedHeight(String part, int before, int now) {
+        HudElement element = element(part);
+        if (element == null) {
+            return now;
+        }
+        if (!HudLayout.isVisible(element)) {
+            return before;
+        }
+        int themed = ThemedBars.rowHeight(part);
+        return themed >= 0 && VanillaHudElements.isShowing(part) ? before + themed : now;
     }
 
     /** Ends whatever never got its end, after the whole HUD was drawn. */

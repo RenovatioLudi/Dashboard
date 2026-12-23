@@ -15,8 +15,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -41,13 +39,7 @@ public abstract class ModHudMixin {
 
     @Unique
     private void dashboard$drawn(float x0, float y0, float x1, float y1) {
-        Matrix4f matrix = pose.last().pose();
-        // All four corners, since the draw may be turned
-        Vector3f corner = new Vector3f();
-        for (int i = 0; i < 4; i++) {
-            matrix.transformPosition(i < 2 ? x0 : x1, i % 2 == 0 ? y0 : y1, 0, corner);
-            ModHud.drawn(corner.x, corner.y, corner.x, corner.y);
-        }
+        ModHud.drawn(pose.last().pose(), x0, y0, x1, y1);
     }
 
     @Inject(method = "fill(Lnet/minecraft/client/renderer/RenderType;IIIIII)V", at = @At("HEAD"))

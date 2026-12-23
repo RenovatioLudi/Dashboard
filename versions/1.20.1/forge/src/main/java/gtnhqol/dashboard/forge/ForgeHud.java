@@ -112,7 +112,9 @@ final class ForgeHud {
         movingOthers = part != null;
         if (movingOthers) {
             heightAtPre = StackedRows.isRow(part) && hasRows() ? height(part) : 0;
-            Hud.follow(new Draw(e.getGuiGraphics()), part, false);
+            // Also for a replacement that sends the Post event itself
+            heightBefore = heightAtPre;
+            Hud.follow(new Draw(e.getGuiGraphics()), part);
         }
     }
 
@@ -121,14 +123,20 @@ final class ForgeHud {
             return;
         }
         movingOthers = false;
-        Hud.unfollow(new Draw(e.getGuiGraphics()));
+        Draw draw = new Draw(e.getGuiGraphics());
+        Hud.unfollow(draw);
         String part = PARTS.get(e.getOverlay().id());
-        if (e.isCanceled()) {
-            Hud.replaced(part);
-            if (StackedRows.isRow(part) && hasRows()) {
-                StackedRows.before(part, heightAtPre);
-                StackedRows.after(part, height(part));
-            }
+        if (!e.isCanceled()) {
+            return;
+        }
+        boolean row = StackedRows.isRow(part) && hasRows();
+        if (row) {
+            StackedRows.before(part, heightAtPre);
+        }
+        Hud.replaced(draw, part);
+        if (row) {
+            setHeight(part, Hud.replacedHeight(part, heightAtPre, height(part)));
+            StackedRows.after(part, height(part));
         }
     }
 

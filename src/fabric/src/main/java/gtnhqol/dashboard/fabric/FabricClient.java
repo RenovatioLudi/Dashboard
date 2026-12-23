@@ -39,9 +39,13 @@ public final class FabricClient implements ClientModInitializer {
             Dashboard.onClientTick();
             FabricModHud.wrapNew();
         });
-        ClientLifecycleEvents.CLIENT_STARTED.register(mc ->
-                Dashboard.onClientStarted(id -> FabricLoader.getInstance().getModContainer(id)
-                        .map(mod -> mod.getMetadata().getName()).orElse(id), FabricLoader.getInstance()::isModLoaded));
+        ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
+            //#if >=26.1.2
+            FabricHud.wrapVanilla();
+            //#endif
+            Dashboard.onClientStarted(id -> FabricLoader.getInstance().getModContainer(id)
+                    .map(mod -> mod.getMetadata().getName()).orElse(id), FabricLoader.getInstance()::isModLoaded);
+        });
     }
 
     /** Fabric has no screen-only keys: see KeyMappingMixin for 1.20.1 and 1.21.1. */

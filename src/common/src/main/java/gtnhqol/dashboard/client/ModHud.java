@@ -13,6 +13,8 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Predicate;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /**
  * Other mods' HUD. The loaders call begin and end around each part a mod registered, and ModHudMixin reports what is
@@ -39,6 +41,9 @@ public final class ModHud {
         private HudElement element;
         /** Where the mod draws it, before the player's move. Null until it has drawn. */
         private HudBounds bounds;
+        /** The screen's size when bounds was measured. */
+        private int screenWidth;
+        private int screenHeight;
         private boolean overlay;
         /** The box saved last time, until the part draws. */
         private SeenParts.Seen seen;
@@ -74,6 +79,7 @@ public final class ModHud {
     private static Map<String, SeenParts.Seen> saved = new LinkedHashMap<>();
     /** Whether the movement below has reached the pending picture-in-picture draw. */
     private static boolean pipMoved;
+    private static Predicate<String> installed = id -> true;
     private static final Deque<Drawing> OPEN = new ArrayDeque<>();
     /** The scissor in force before 26.1, or null. */
     private static HudBounds clip;
@@ -88,10 +94,12 @@ public final class ModHud {
     }
 
     /** Lists the parts seen before whose mod is installed. */
-    public static void restore(Predicate<String> installed) {
+    public static void restore(Predicate<String> isInstalled) {
+        installed = isInstalled;
         saved = SeenParts.load();
         saved.forEach((id, seen) -> {
-            if (installed.test(seen.mod)) {
+            // A layer whose namespace isn't its mod's id can't be checked, so it is always listed again
+            if (!seen.isMod || installed.test(seen.mod)) {
                 Part part = PARTS.computeIfAbsent(id, key -> new Part(key, seen.mod));
                 part.seen = seen;
                 register(part);
@@ -101,8 +109,6 @@ public final class ModHud {
 
     /** Saves the parts' boxes as they are now. */
     public static void save() {
-        int width = Hud.screenWidth();
-        int height = Hud.screenHeight();
         for (Part part : PARTS.values()) {
             if (part.bounds != null && !part.overlay) {
                 SeenParts.Seen seen = new SeenParts.Seen();
@@ -111,8 +117,9 @@ public final class ModHud {
                 seen.y = part.bounds.y;
                 seen.width = part.bounds.width;
                 seen.height = part.bounds.height;
-                seen.screenWidth = width;
-                seen.screenHeight = height;
+                seen.screenWidth = part.screenWidth;
+                seen.screenHeight = part.screenHeight;
+                seen.isMod = installed.test(part.modId);
                 saved.put(part.id, seen);
             }
         }
@@ -177,6 +184,8 @@ public final class ModHud {
         float right = (drawing.right - transform.x) / transform.scale - transform.backX;
         float bottom = (drawing.bottom - transform.y) / transform.scale - transform.backY;
         Part part = drawing.part;
+        part.screenWidth = Hud.screenWidth();
+        part.screenHeight = Hud.screenHeight();
         part.overlay = right - left >= Hud.screenWidth() * OVERLAY_SHARE
                 && bottom - top >= Hud.screenHeight() * OVERLAY_SHARE;
         // A little off, so that a moved part doesn't grow from rounding
@@ -217,6 +226,23 @@ public final class ModHud {
         drawing.top = Math.min(drawing.top, top);
         drawing.right = Math.max(drawing.right, right);
         drawing.bottom = Math.max(drawing.bottom, bottom);
+    }
+
+    /** A rectangle drawn through a pose, which may turn it: the box around its four corners. */
+    public static void drawn(Matrix4f pose, float x0, float y0, float x1, float y1) {
+        float left = Float.MAX_VALUE;
+        float top = Float.MAX_VALUE;
+        float right = -Float.MAX_VALUE;
+        float bottom = -Float.MAX_VALUE;
+        Vector3f corner = new Vector3f();
+        for (int i = 0; i < 4; i++) {
+            pose.transformPosition(i < 2 ? x0 : x1, i % 2 == 0 ? y0 : y1, 0, corner);
+            left = Math.min(left, corner.x);
+            top = Math.min(top, corner.y);
+            right = Math.max(right, corner.x);
+            bottom = Math.max(bottom, corner.y);
+        }
+        drawn(left, top, right, bottom);
     }
 
     public static void clip(HudBounds area) {
