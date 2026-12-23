@@ -31,6 +31,7 @@ final class InfoTextField {
     private int maxLength = 32;
     private int cursor;
     private int selectionEnd;
+    private String firstHalf = "";
     /** The first character shown. */
     private int scroll;
     private boolean focused;
@@ -373,6 +374,15 @@ final class InfoTextField {
         if (!focused) {
             return;
         }
+        // Before 26.1 an emoji arrives one half at a time, and the two must be written together
+        if (typed.length() == 1 && Character.isHighSurrogate(typed.charAt(0))) {
+            firstHalf = typed;
+            return;
+        }
+        if (typed.length() == 1 && Character.isLowSurrogate(typed.charAt(0))) {
+            typed = firstHalf + typed;
+        }
+        firstHalf = "";
         String before = text;
         int place = cursor;
         int start = Math.min(cursor, selectionEnd);
