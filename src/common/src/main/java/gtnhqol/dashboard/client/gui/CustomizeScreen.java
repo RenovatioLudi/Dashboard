@@ -818,7 +818,11 @@ public final class CustomizeScreen extends DashboardScreen {
         for (int i = 0; i < entries.length; i++) {
             listLines.add(entryLine(i, inputX, buttonX, entryWidth));
         }
-        Control reset = resetButton(() -> config().hiddenHeldItems = new String[0]);
+        Control reset = resetButton(() -> {
+            // Like 1.7.10, where a change to this list ends the overlay preview
+            previewed = null;
+            config().hiddenHeldItems = new String[0];
+        });
         reset.widget.active = entries.length > 0;
         addSectionEnd(reset);
     }
@@ -836,6 +840,7 @@ public final class CustomizeScreen extends DashboardScreen {
             entries.remove(index);
             // A new array, so HiddenHeldItems sees the change
             config().hiddenHeldItems = entries.toArray(new String[0]);
+            previewed = null;
             changed();
         });
         remove.tooltip = () -> lines("dashboard.rendering.remove");
@@ -869,6 +874,7 @@ public final class CustomizeScreen extends DashboardScreen {
         if (!entries.contains(text)) {
             entries.add(text);
             config().hiddenHeldItems = entries.toArray(new String[0]);
+            previewed = null;
             changed();
         }
         input.setValue("");

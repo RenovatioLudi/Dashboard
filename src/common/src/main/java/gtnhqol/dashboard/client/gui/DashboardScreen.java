@@ -10,9 +10,13 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+//#if <=26.2
+import org.lwjgl.glfw.GLFW;
+//#endif
 //#if <=1.21.1
 import net.minecraft.client.gui.GuiGraphics;
 //#else
+import net.minecraft.client.input.InputQuirks;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -124,6 +128,28 @@ public abstract class DashboardScreen extends Screen {
         //#endif
     }
 
+    /**
+     * The key of the current press for a Ctrl shortcut: a letter is the one the player's keyboard layout has on that
+     * key, so undo is on the key marked Z everywhere, as in 1.7.10.
+     */
+    protected int shortcutKey() {
+        //#if <=1.21.1
+        String name = GLFW.glfwGetKeyName(keyCode, scanCode);
+        //#elif <=26.2
+        String name = GLFW.glfwGetKeyName(keyEvent.key(), keyEvent.scancode());
+        //#else
+        int code = keyEvent.shortcutKey();
+        String name = code >= 'a' && code <= 'z' ? String.valueOf((char) code) : null;
+        //#endif
+        if (name != null && name.length() == 1) {
+            char letter = Character.toLowerCase(name.charAt(0));
+            if (letter >= 'a' && letter <= 'z') {
+                return InputConstants.KEY_A + letter - 'a';
+            }
+        }
+        return keyCode();
+    }
+
     /** True when the current key press is the key repeating while held. */
     protected boolean isRepeat() {
         return repeat;
@@ -133,8 +159,26 @@ public abstract class DashboardScreen extends Screen {
     protected boolean control() {
         //#if <=1.21.1
         return Screen.hasControlDown();
-        //#else
+        //#elif <=26.2
+        if (InputQuirks.REPLACE_CTRL_KEY_WITH_CMD_KEY) {
+            return InputConstants.isKeyDown(minecraft.getWindow(), InputConstants.KEY_LSUPER)
+                    || InputConstants.isKeyDown(minecraft.getWindow(), InputConstants.KEY_RSUPER);
+        }
         return minecraft.hasControlDown();
+        //#else
+        if (InputQuirks.REPLACE_CTRL_KEY_WITH_CMD_KEY) {
+            return InputConstants.isKeyDown(InputConstants.KEY_LGUI) || InputConstants.isKeyDown(InputConstants.KEY_RGUI);
+        }
+        return minecraft.hasControlDown();
+        //#endif
+    }
+
+    /** AltGr counts as Ctrl and Alt, so shortcuts leave it alone. */
+    protected boolean alt() {
+        //#if <=1.21.1
+        return Screen.hasAltDown();
+        //#else
+        return minecraft.hasAltDown();
         //#endif
     }
 

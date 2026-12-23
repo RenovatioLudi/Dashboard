@@ -63,14 +63,14 @@ final class InfoTextField {
     }
 
     void setText(String value) {
-        text = value.length() > maxLength ? value.substring(0, maxLength) : value;
+        text = cut(value, maxLength);
         setCursor(text.length());
     }
 
     void setMaxLength(int length) {
         maxLength = length;
         if (text.length() > length) {
-            text = text.substring(0, length);
+            text = cut(text, length);
         }
     }
 
@@ -110,9 +110,20 @@ final class InfoTextField {
         int start = Math.min(cursor, selectionEnd);
         int end = Math.max(cursor, selectionEnd);
         int room = Math.max(0, maxLength - text.length() + end - start);
-        String inserted = filtered.length() > room ? filtered.substring(0, room) : filtered.toString();
+        String inserted = cut(filtered.toString(), room);
         text = text.substring(0, start) + inserted + text.substring(end);
         setCursor(start + inserted.length());
+    }
+
+    /** At most this long, without leaving half of a pair like an emoji. */
+    private static String cut(String text, int length) {
+        if (text.length() <= length) {
+            return text;
+        }
+        if (length > 0 && Character.isHighSurrogate(text.charAt(length - 1))) {
+            length--;
+        }
+        return text.substring(0, length);
     }
 
     /** Moves by whole characters, so a pair like an emoji is never cut in half. */
@@ -335,13 +346,13 @@ final class InfoTextField {
         } else if (key == InputConstants.KEY_END) {
             move(text.length(), shift);
         } else if (key == InputConstants.KEY_LEFT || key == InputConstants.KEY_RIGHT) {
-            int step = key == InputConstants.KEY_LEFT ? -1 : 1;
+            int direction = key == InputConstants.KEY_LEFT ? -1 : 1;
             if (shift) {
-                setSelection(ctrl ? wordFrom(step, selectionEnd) : selectionEnd + step);
+                setSelection(ctrl ? wordFrom(direction, selectionEnd) : step(selectionEnd, direction));
             } else if (ctrl) {
-                setCursor(wordFrom(step, cursor));
+                setCursor(wordFrom(direction, cursor));
             } else {
-                moveCursorBy(step);
+                moveCursorBy(direction);
             }
         }
     }

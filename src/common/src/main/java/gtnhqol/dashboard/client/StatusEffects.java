@@ -222,16 +222,24 @@ public final class StatusEffects {
     /** Set by the loader, which lets a mod leave its effect off the HUD. */
     public static Predicate<MobEffectInstance> effectShown = instance -> true;
 
-    /** By registry id, like 1.7.10's potion ids. The game's own collection has no fixed order. */
+    /**
+     * In the order 1.7.10 had them. It kept effects in a map that runs by potion id modulo 16, so absorption (22) comes
+     * before regeneration (10).
+     */
     public static List<MobEffectInstance> activeEffects(LocalPlayer player) {
         List<MobEffectInstance> effects = new ArrayList<>(player.getActiveEffects());
-        //#if 1.20.1
-        effects.sort(Comparator.comparingInt(instance -> BuiltInRegistries.MOB_EFFECT.getId(instance.getEffect())));
-        //#else
-        effects.sort(Comparator.comparingInt(
-                instance -> BuiltInRegistries.MOB_EFFECT.getId(instance.getEffect().value())));
-        //#endif
+        effects.sort(Comparator.comparingInt(StatusEffects::legacyOrder));
         return effects;
+    }
+
+    private static int legacyOrder(MobEffectInstance instance) {
+        // 1.7.10 counted its potions from 1, as 1.20.1 still does
+        //#if 1.20.1
+        int id = BuiltInRegistries.MOB_EFFECT.getId(instance.getEffect());
+        //#else
+        int id = BuiltInRegistries.MOB_EFFECT.getId(instance.getEffect().value()) + 1;
+        //#endif
+        return (id & 15) << 16 | id;
     }
 
     /** The player's effects that show, without the permanent ones when those are turned off. */

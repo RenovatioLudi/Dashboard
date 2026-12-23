@@ -27,6 +27,8 @@ final class PotionInfoTags {
     private static final String GROUP = "potions";
     private static final int REFRESH_TICKS = 5;
     private static final int TICKS_PER_SECOND = 20;
+    /** The most 1.7.10 told the client, so an infinite effect passes {if speed_time > 0}. */
+    private static final int INFINITE_TICKS = 32767;
     /** The effect listed as the example in the Tags box. */
     private static final String EXAMPLE = "minecraft:speed";
     /** By the name its tags use, and by id. */
@@ -70,7 +72,9 @@ final class PotionInfoTags {
 
     private static void registerEffect(String name, String id, String group) {
         VanillaInfoTags.player(name + "_time", group, REFRESH_TICKS,
-                player -> getEffect(player, id, effect -> effect.getDuration() / TICKS_PER_SECOND));
+                player -> getEffect(player, id,
+                        effect -> (effect.isInfiniteDuration() ? INFINITE_TICKS : effect.getDuration())
+                                / TICKS_PER_SECOND));
         VanillaInfoTags.player(name + "_level", group, REFRESH_TICKS,
                 player -> getEffect(player, id, effect -> effect.getAmplifier() + 1));
     }

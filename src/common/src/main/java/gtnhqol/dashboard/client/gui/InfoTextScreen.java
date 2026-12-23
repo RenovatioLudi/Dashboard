@@ -593,7 +593,8 @@ public final class InfoTextScreen extends DashboardScreen {
     @Override
     protected boolean key() {
         rebuildIfNeeded();
-        int key = keyCode();
+        boolean ctrl = control() && !alt();
+        int key = ctrl ? shortcutKey() : keyCode();
         boolean enter = key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER;
         if (renaming && nameField != null) {
             if (key == InputConstants.KEY_ESCAPE) {
@@ -601,7 +602,7 @@ public final class InfoTextScreen extends DashboardScreen {
             } else if (enter) {
                 finishRename(true);
             } else {
-                nameField.key(key, control(), shift());
+                nameField.key(key, ctrl, shift());
             }
             return true;
         }
@@ -610,7 +611,7 @@ public final class InfoTextScreen extends DashboardScreen {
             if (key == InputConstants.KEY_ESCAPE) {
                 box.stopSearching();
             } else {
-                box.key(key, control(), shift());
+                box.key(key, ctrl, shift());
             }
             return true;
         }
@@ -621,7 +622,7 @@ public final class InfoTextScreen extends DashboardScreen {
         if (block == null) {
             return true;
         }
-        if (control() && (key == InputConstants.KEY_Z || key == InputConstants.KEY_Y)) {
+        if (ctrl && (key == InputConstants.KEY_Z || key == InputConstants.KEY_Y)) {
             undoOrRedo(block, key == InputConstants.KEY_Y || shift());
             return true;
         }
@@ -633,7 +634,7 @@ public final class InfoTextScreen extends DashboardScreen {
         if (enter) {
             addLine(block, field.line + 1, "");
         } else {
-            field.box.key(key, control(), shift());
+            field.box.key(key, ctrl, shift());
             saveRow(block, field, history -> history.beforeTyping(block.lines, field.line, false));
         }
         return true;
