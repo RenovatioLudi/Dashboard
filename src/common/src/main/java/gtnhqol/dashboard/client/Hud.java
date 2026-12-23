@@ -84,13 +84,18 @@ public final class Hud {
         return visible ? HudRegistry.getTransform(element, screenWidth(), screenHeight()) : null;
     }
 
+    /** A theme only stands in for a bar that is on screen. What other mods draw for an absent one stays. */
+    private static boolean isThemed(String part) {
+        return ThemedBars.themeOf(part) != null && VanillaHudElements.isShowing(part);
+    }
+
     private static void open(Draw draw, String part, HudRegistry.Transform transform) {
         // A part drawn inside another one, like the XP level inside the XP bar, moves on its own
         if (!OPEN.isEmpty()) {
             draw.pop();
         }
         // A theme draws the bar itself, and vanilla's icons go off screen
-        if (transform != HudRegistry.Transform.INVISIBLE && ThemedBars.themeOf(part) != null) {
+        if (transform != HudRegistry.Transform.INVISIBLE && isThemed(part)) {
             ThemedBars.draw(draw, part, transform);
             transform = HudRegistry.Transform.INVISIBLE;
         }
@@ -140,7 +145,7 @@ public final class Hud {
         HudRegistry.Transform transform = HudRegistry.Transform.NONE;
         if (element != null) {
             boolean gone = !HudLayout.isVisible(element) || HudRegistry.isHidingContent(element)
-                    || ThemedBars.themeOf(part) != null;
+                    || isThemed(part);
             transform = gone ? HudRegistry.Transform.INVISIBLE
                     : HudRegistry.getTransform(element, screenWidth(), screenHeight());
         }

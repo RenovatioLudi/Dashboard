@@ -80,9 +80,9 @@ something, and keeps it in later sessions. Tick the mod under **Mods** in the ed
 - A mod that draws its HUD without registering it with the loader can't be moved.
 - On 1.20.1 and 1.21.1, a part made only of hand-built vertices gets no box.
 - Anything that covers almost the whole screen stays where it is.
-- What a mod draws around a vanilla part while the loader draws that part moves with it. AppleSkin's overlays go where
-  the health and food bars go, and are left out over a themed bar. On 1.20.1 Fabric, AppleSkin's preview of restored
-  health follows the food bar.
+- What a mod draws around a vanilla part while the loader draws that part moves with it, and AppleSkin's overlays go
+  where the health and food bars go. A themed bar leaves all of that out, and shows in place of a mod's own redraw of
+  the bar. On 1.20.1 Fabric, AppleSkin's preview of restored health follows the food bar.
 
 Settings are saved in `config/dashboard/`.
 

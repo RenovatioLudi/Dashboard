@@ -56,7 +56,7 @@ final class ForgeHud {
             Hud.frameStart();
             OwnElements.renderBefore(new Draw(e.getGuiGraphics()));
         });
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGH, ForgeHud::beforeOthers);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, ForgeHud::beforeOthers);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, true, RenderGuiOverlayEvent.Pre.class,
                 ForgeHud::afterOthers);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, ForgeHud::before);

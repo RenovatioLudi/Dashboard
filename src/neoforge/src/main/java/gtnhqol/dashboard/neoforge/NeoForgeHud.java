@@ -63,7 +63,7 @@ final class NeoForgeHud {
             Hud.frameStart();
             OwnElements.renderBefore(new Draw(e.getGuiGraphics()));
         });
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, NeoForgeHud::beforeOthers);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, NeoForgeHud::beforeOthers);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, true, RenderGuiLayerEvent.Pre.class,
                 NeoForgeHud::afterOthers);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, NeoForgeHud::before);
