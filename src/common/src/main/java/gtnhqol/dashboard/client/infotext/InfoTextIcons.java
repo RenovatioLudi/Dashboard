@@ -129,7 +129,7 @@ final class InfoTextIcons {
         List<InfoTextIcon> icons = new ArrayList<>();
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null) {
-            for (MobEffectInstance instance : player.getActiveEffects()) {
+            for (MobEffectInstance instance : StatusEffects.activeEffects(player)) {
                 //#if 1.20.1
                 icons.add(effect(instance.getEffect()));
                 //#else

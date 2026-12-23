@@ -513,7 +513,8 @@ public final class HudLayout {
     public static Map<String, InfoTextBlock> getInfoTextBlocks() {
         Map<String, InfoTextBlock> blocks = new LinkedHashMap<>();
         for (Map.Entry<String, HudElementState> entry : getStates().entrySet()) {
-            if (entry.getValue().infoText != null) {
+            // On any other element a block typed by hand would clash with that element
+            if (entry.getValue().infoText != null && entry.getKey().startsWith(INFO_TEXT_PREFIX)) {
                 blocks.put(entry.getKey(), entry.getValue().infoText);
             }
         }
@@ -633,8 +634,13 @@ public final class HudLayout {
     static Map<String, HudElementState> readStates(Reader reader) {
         Map<String, HudElementState> states = GSON.fromJson(reader, STATES_TYPE);
         if (states != null) {
+            // A trailing comma or a null typed by hand
+            states.values().removeIf(state -> state == null);
             for (HudElementState state : states.values()) {
-                if (state != null && state.infoText != null) {
+                if (state.avoid != null) {
+                    state.avoid = Arrays.stream(state.avoid).filter(id -> id != null).toArray(String[]::new);
+                }
+                if (state.infoText != null) {
                     state.infoText.repair();
                 }
             }

@@ -1,5 +1,6 @@
 package gtnhqol.dashboard.client.infotext;
 
+import gtnhqol.dashboard.client.StatusEffects;
 import gtnhqol.dashboard.client.Compat;
 import gtnhqol.dashboard.hud.EffectMath;
 import java.util.ArrayList;
@@ -96,7 +97,7 @@ final class PotionInfoTags {
     /** Like "Speed II 1:30, Haste 0:45", or with ids like "Speed (minecraft:speed)". */
     private static String getList(LocalPlayer player, boolean ids) {
         List<String> shown = new ArrayList<>();
-        for (MobEffectInstance instance : player.getActiveEffects()) {
+        for (MobEffectInstance instance : StatusEffects.activeEffects(player)) {
             MobEffect type = type(instance);
             String name = type.getDisplayName().getString();
             if (ids) {

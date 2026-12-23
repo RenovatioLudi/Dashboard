@@ -3,6 +3,7 @@ package gtnhqol.dashboard.neoforge;
 import com.mojang.blaze3d.platform.InputConstants;
 import gtnhqol.dashboard.Dashboard;
 import gtnhqol.dashboard.client.Keys;
+import gtnhqol.dashboard.client.StatusEffects;
 import gtnhqol.dashboard.client.gui.DashboardConfigScreen;
 import net.minecraft.client.KeyMapping;
 //#if >=26.1.2
@@ -16,6 +17,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientMobEffectExtensions;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.common.NeoForge;
@@ -46,6 +48,7 @@ public final class NeoForgeClient {
                 Dashboard.onClientStarted(id -> ModList.get().getModContainerById(id)
                         .map(mod -> mod.getModInfo().getDisplayName()).orElse(id))));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> Dashboard.onClientTick());
+        StatusEffects.effectShown = effect -> IClientMobEffectExtensions.of(effect).isVisibleInGui(effect);
         NeoForgeHud.register();
         container.registerExtensionPoint(IConfigScreenFactory.class,
                 (IConfigScreenFactory) (mod, parent) -> new DashboardConfigScreen(parent));

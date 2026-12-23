@@ -67,6 +67,7 @@ public final class PickupFeed {
             return;
         }
         long now = System.currentTimeMillis();
+        removeExpired(now);
         int total = count;
         for (Iterator<Row> iterator = ROWS.iterator(); iterator.hasNext();) {
             Row row = iterator.next();
@@ -97,10 +98,9 @@ public final class PickupFeed {
             return;
         }
         long now = System.currentTimeMillis();
-        DashboardConfig config = DashboardConfig.get();
-        long showMillis = Math.max(1, Math.min(MAX_SECONDS, config.pickupFeedSeconds)) * 1000L;
-        int slideOutMillis = Math.max(0, Math.min(MAX_SLIDE_OUT_MILLIS, config.pickupFeedSlideOutMillis));
-        ROWS.removeIf(row -> now - row.start >= showMillis + slideOutMillis);
+        long showMillis = showMillis();
+        int slideOutMillis = slideOutMillis();
+        removeExpired(now);
         if (ROWS.isEmpty()) {
             return;
         }
@@ -112,6 +112,25 @@ public final class PickupFeed {
                 drawRow(d, bounds, ROWS.size() - 1 - i, row.stack, row.text, slideX);
             }
         });
+    }
+
+    private static long showMillis() {
+        return Math.max(1, Math.min(MAX_SECONDS, DashboardConfig.get().pickupFeedSeconds)) * 1000L;
+    }
+
+    private static int slideOutMillis() {
+        return Math.max(0, Math.min(MAX_SLIDE_OUT_MILLIS, DashboardConfig.get().pickupFeedSlideOutMillis));
+    }
+
+    /** Also while the HUD is not drawn, so a new item never adds to a row that is gone. */
+    private static void removeExpired(long now) {
+        long lasts = showMillis() + slideOutMillis();
+        ROWS.removeIf(row -> now - row.start >= lasts);
+    }
+
+    /** Leaving a world takes its rows with it. */
+    public static void clear() {
+        ROWS.clear();
     }
 
     private static void drawSample(Draw draw, HudBounds bounds) {

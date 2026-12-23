@@ -149,7 +149,7 @@ public final class CustomizeScreen extends DashboardScreen {
                     openSections.add(key);
                 }
                 Compat.playClick();
-                rebuildNeeded = true;
+                rebuild();
             }
         }
 
@@ -191,6 +191,7 @@ public final class CustomizeScreen extends DashboardScreen {
     /** The slider whose overlay is previewed, or null. */
     private String previewed;
     private EditBox input;
+    private String typedItem = "";
     private boolean inputDrawn;
     private boolean scrollbarDragged;
     private boolean listDragged;
@@ -202,6 +203,7 @@ public final class CustomizeScreen extends DashboardScreen {
 
     @Override
     protected void init() {
+        previewed = null;
         build();
     }
 
@@ -210,7 +212,10 @@ public final class CustomizeScreen extends DashboardScreen {
     }
 
     private void build() {
-        String inputText = input != null ? input.getValue() : "";
+        // Kept while the section is folded
+        if (input != null) {
+            typedItem = input.getValue();
+        }
         boolean inputFocused = input != null && input.isFocused();
         listLines.clear();
         dragged = null;
@@ -235,7 +240,7 @@ public final class CustomizeScreen extends DashboardScreen {
             addScreenOverlays();
         }
         if (header("dashboard.customize.rendering")) {
-            addRendering(inputText, inputFocused);
+            addRendering(typedItem, inputFocused);
         }
         if (header("dashboard.customize.scoreboard")) {
             addScoreboard();
@@ -254,6 +259,7 @@ public final class CustomizeScreen extends DashboardScreen {
 
     /** Makes the lines again before the next frame. */
     void rebuild() {
+        previewed = null;
         rebuildNeeded = true;
     }
 
@@ -742,7 +748,7 @@ public final class CustomizeScreen extends DashboardScreen {
                 draw.stretched(flame, width / 2 + offset - size / 2, y, size, size, frame, FIRE_FRAMES, tint);
             }
             case "water_opacity" -> {
-                int tint = white(0.5f * ScreenOverlays.fraction(config.waterOpacity));
+                int tint = white(0.1f * ScreenOverlays.fraction(config.waterOpacity));
                 var water = Draw.id("minecraft", "textures/misc/underwater.png");
                 for (int column = 0; column < WATER_REPEATS; column++) {
                     for (int row = 0; row < WATER_REPEATS; row++) {

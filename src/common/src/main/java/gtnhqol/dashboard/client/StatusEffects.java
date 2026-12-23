@@ -7,6 +7,7 @@ import gtnhqol.dashboard.hud.HudElement;
 import gtnhqol.dashboard.hud.HudRegistry;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.function.Predicate;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -218,6 +219,21 @@ public final class StatusEffects {
         return new Effect("minecraft:" + name, type, ticks, amplifier, false, false);
     }
 
+    /** Set by the loader, which lets a mod leave its effect off the HUD. */
+    public static Predicate<MobEffectInstance> effectShown = instance -> true;
+
+    /** By registry id, like 1.7.10's potion ids. The game's own collection has no fixed order. */
+    public static List<MobEffectInstance> activeEffects(LocalPlayer player) {
+        List<MobEffectInstance> effects = new ArrayList<>(player.getActiveEffects());
+        //#if 1.20.1
+        effects.sort(Comparator.comparingInt(instance -> BuiltInRegistries.MOB_EFFECT.getId(instance.getEffect())));
+        //#else
+        effects.sort(Comparator.comparingInt(
+                instance -> BuiltInRegistries.MOB_EFFECT.getId(instance.getEffect().value())));
+        //#endif
+        return effects;
+    }
+
     /** The player's effects that show, without the permanent ones when those are turned off. */
     private static List<Effect> shown() {
         List<Effect> shown = new ArrayList<>();
@@ -225,8 +241,8 @@ public final class StatusEffects {
         if (player == null) {
             return shown;
         }
-        for (MobEffectInstance instance : player.getActiveEffects()) {
-            if (!instance.showIcon()) {
+        for (MobEffectInstance instance : activeEffects(player)) {
+            if (!instance.showIcon() || !effectShown.test(instance)) {
                 continue;
             }
             Effect effect = of(instance);

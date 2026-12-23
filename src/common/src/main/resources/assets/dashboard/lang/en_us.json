@@ -268,7 +268,7 @@
   "dashboard.element.armor.boots_durability": "Armor: Boots Durability",
   "dashboard.element.armor.description": "\nArmor slots placed right next to each other join into one strip.\n§6Hold [%s]§7 while dragging to snap it into place.\n§6[%s]§7 to attach it to another piece, so they move together.\nHidden by default.",
   "dashboard.element.pickup_feed": "Item Pickups",
-  "dashboard.element.pickup_feed.description": "Shows the items you pick up for a moment.\nMore of the same item adds to its row.\nMore settings (time, slide out): Dashboard config > Other\nHidden by default.",
+  "dashboard.element.pickup_feed.description": "Shows the items you pick up for a moment.\nMore of the same item adds to its row.\nMore settings (time, slide out): Dashboard config\nHidden by default.",
   "dashboard.element.image.pack": "A picture from a resource pack\nHide or show all pictures with §6[%s]§7 (%s)\n§6Scroll§7 to zoom, §6middle-drag§7 to look around (in chat, just §6drag§7)",
   "dashboard.element.image.folder": "A picture from config/dashboard/images\nHide or show all pictures with §6[%s]§7 (%s)\n§6Scroll§7 to zoom, §6middle-drag§7 to look around (in chat, just §6drag§7)",
   "dashboard.customize.status_effects": "Status Effects",

@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 final class InfoTextPresetsBox extends InfoTextListBox<InfoTextPresetsBox.Row> {
 
     private static final int TEXT_PADDING = 3;
-    private static final int ICON_WIDTH = 11;
+    private static final int ICON_WIDTH = 10;
 
     // A group's heading, then its lines: the icon, then the text after it
     private static final Preset[] PRESETS = {

@@ -99,8 +99,13 @@ final class InfoTextExpression {
     /** Reads the tokens from the loosest rule (or) down to single values, so * goes before + and so on. */
     private static final class Reader {
 
+        /** Far more than anyone writes, and well inside what the stack takes. */
+        private static final int MAX_DEPTH = 100;
+
         private final List<String> tokens;
         private int position;
+        /** How many brackets, nots and minus signs surround the current place. */
+        private int depth;
 
         private Reader(List<String> tokens) {
             this.tokens = tokens;
@@ -163,9 +168,17 @@ final class InfoTextExpression {
             return left;
         }
 
+        private void goDeeper(String token) {
+            if (++depth > MAX_DEPTH) {
+                throw new ReadException("unexpected", token);
+            }
+        }
+
         private Node readNot() {
             if (accept("not")) {
+                goDeeper("not");
                 Node inner = readNot();
+                depth--;
                 return (CheckNode) tick -> {
                     Object value = inner.evaluate(tick);
                     return value instanceof Boolean ? !(Boolean) value : null;
@@ -203,7 +216,9 @@ final class InfoTextExpression {
 
         private Node readUnary() {
             if (accept("-")) {
+                goDeeper("-");
                 Node inner = readUnary();
+                depth--;
                 return tick -> {
                     Double value = asNumber(inner.evaluate(tick));
                     return value != null ? -value : null;
@@ -215,7 +230,9 @@ final class InfoTextExpression {
         private Node readValue() {
             String token = next();
             if (token.equals("(")) {
+                goDeeper(token);
                 Node inner = readOr();
+                depth--;
                 if (!accept(")")) {
                     throw new ReadException("missing_bracket");
                 }

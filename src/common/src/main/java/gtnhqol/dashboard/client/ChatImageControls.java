@@ -19,6 +19,9 @@ public final class ChatImageControls {
     }
 
     private static HudElement imageAt(double mouseX, double mouseY) {
+        if (Compat.isHudHidden()) {
+            return null;
+        }
         return ImageElements.findShownImageAt((int) mouseX, (int) mouseY, Hud.screenWidth(), Hud.screenHeight());
     }
 

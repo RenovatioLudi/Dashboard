@@ -259,9 +259,10 @@ public final class InfoTextScreen extends DashboardScreen {
             String rowText = lineRows.get(place.line).get(place.row);
             InfoTextField box = new InfoTextField(bounds.x, y, bounds.width, GuiHelpers.BUTTON_HEIGHT, true,
                     syntaxHighlight);
-            box.setMaxLength(MAX_LENGTH);
+            // A line typed into the file by hand can already be over the limit, and keeps its text
+            box.setMaxLength(Math.max(rowText.length(),
+                    MAX_LENGTH - block.lines.get(place.line).length() + rowText.length()));
             box.setText(rowText);
-            box.setMaxLength(MAX_LENGTH - block.lines.get(place.line).length() + rowText.length());
             if (place.line == keptLine && place.row == keptRow) {
                 box.setFocused(true);
                 if (keptCursor >= 0) {

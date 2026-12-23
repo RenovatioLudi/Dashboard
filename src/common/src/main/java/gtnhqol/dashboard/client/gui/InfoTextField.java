@@ -115,8 +115,19 @@ final class InfoTextField {
         setCursor(start + inserted.length());
     }
 
+    /** Moves by whole characters, so a pair like an emoji is never cut in half. */
+    private int step(int place, int steps) {
+        for (; steps > 0 && place < text.length(); steps--) {
+            place += Character.charCount(text.codePointAt(place));
+        }
+        for (; steps < 0 && place > 0; steps++) {
+            place -= Character.charCount(text.codePointBefore(place));
+        }
+        return place;
+    }
+
     private void moveCursorBy(int steps) {
-        setCursor(selectionEnd + steps);
+        setCursor(step(selectionEnd, steps));
     }
 
     private void delete(int steps) {
@@ -128,11 +139,11 @@ final class InfoTextField {
             return;
         }
         boolean back = steps < 0;
-        int start = back ? Math.max(0, cursor + steps) : cursor;
-        int end = back ? cursor : Math.min(text.length(), cursor + steps);
+        int start = back ? step(cursor, steps) : cursor;
+        int end = back ? cursor : step(cursor, steps);
         text = text.substring(0, start) + text.substring(end);
         if (back) {
-            moveCursorBy(start - cursor);
+            setCursor(start);
         }
     }
 

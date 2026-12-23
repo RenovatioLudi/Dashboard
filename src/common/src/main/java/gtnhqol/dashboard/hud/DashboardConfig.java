@@ -2,6 +2,7 @@ package gtnhqol.dashboard.hud;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import java.util.Arrays;
 import java.io.File;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
@@ -84,6 +85,11 @@ public final class DashboardConfig {
         return new File(HudEnv.configDir, "editor.json");
     }
 
+    /** A trailing comma typed by hand reads as a null entry. */
+    private static String[] withoutNulls(String[] list) {
+        return Arrays.stream(list).filter(entry -> entry != null).toArray(String[]::new);
+    }
+
     private static DashboardConfig load() {
         File file = file();
         if (file.isFile()) {
@@ -96,6 +102,8 @@ public final class DashboardConfig {
                     if (loaded.hiddenHeldItems == null) {
                         loaded.hiddenHeldItems = new String[0];
                     }
+                    loaded.shownEditorMods = withoutNulls(loaded.shownEditorMods);
+                    loaded.hiddenHeldItems = withoutNulls(loaded.hiddenHeldItems);
                     if (loaded.armorDurabilityStyle == null) {
                         loaded.armorDurabilityStyle = NumberStyle.PERCENT;
                     }

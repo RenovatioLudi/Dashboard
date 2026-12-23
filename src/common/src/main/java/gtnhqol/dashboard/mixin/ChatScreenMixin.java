@@ -2,6 +2,7 @@ package gtnhqol.dashboard.mixin;
 
 import gtnhqol.dashboard.client.ChatImageControls;
 import gtnhqol.dashboard.client.Draw;
+import gtnhqol.dashboard.hud.HudLayout;
 import net.minecraft.client.gui.screens.ChatScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -25,6 +26,11 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
  */
 @Mixin(ChatScreen.class)
 public abstract class ChatScreenMixin {
+
+    @Inject(method = "removed", at = @At("HEAD"))
+    private void dashboard$saveImageViews(CallbackInfo ci) {
+        HudLayout.save();
+    }
 
     //#if <=1.21.1
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)

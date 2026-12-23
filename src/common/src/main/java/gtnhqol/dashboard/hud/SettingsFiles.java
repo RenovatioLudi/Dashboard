@@ -1,7 +1,9 @@
 package gtnhqol.dashboard.hud;
 
+import java.io.BufferedWriter;
 import java.io.File;
 import java.io.IOException;
+import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AccessDeniedException;
@@ -34,7 +36,9 @@ final class SettingsFiles {
         }
         Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
         try {
-            try (Writer writer = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
+            // Unlike Files.newBufferedWriter, this writes half a character as ? instead of failing the whole save
+            try (Writer writer = new BufferedWriter(
+                    new OutputStreamWriter(Files.newOutputStream(temporary), StandardCharsets.UTF_8))) {
                 content.write(writer);
             }
             try {

@@ -45,27 +45,9 @@ public abstract class OverlayMixin {
         return alpha * ScreenOverlays.fraction(DashboardConfig.get().portalOpacity);
     }
 
-    // The vignette's color is how much it darkens. On the older versions it is set in one of two places, one for the
-    // world border's warning, and a third setColor puts white back.
+    // The vignette's color is how much it darkens. The game sets it in one of two places: the first is the world
+    // border's warning, which stays at full strength.
     //#if <=1.21.1
-    @ModifyArg(method = "renderVignette", at = @At(value = "INVOKE", ordinal = 0,
-            target = "Lnet/minecraft/client/gui/GuiGraphics;setColor(FFFF)V"), index = 0)
-    private float dashboard$borderVignetteRed(float value) {
-        return value * ScreenOverlays.fraction(DashboardConfig.get().vignetteStrength);
-    }
-
-    @ModifyArg(method = "renderVignette", at = @At(value = "INVOKE", ordinal = 0,
-            target = "Lnet/minecraft/client/gui/GuiGraphics;setColor(FFFF)V"), index = 1)
-    private float dashboard$borderVignetteGreen(float value) {
-        return value * ScreenOverlays.fraction(DashboardConfig.get().vignetteStrength);
-    }
-
-    @ModifyArg(method = "renderVignette", at = @At(value = "INVOKE", ordinal = 0,
-            target = "Lnet/minecraft/client/gui/GuiGraphics;setColor(FFFF)V"), index = 2)
-    private float dashboard$borderVignetteBlue(float value) {
-        return value * ScreenOverlays.fraction(DashboardConfig.get().vignetteStrength);
-    }
-
     @ModifyArg(method = "renderVignette", at = @At(value = "INVOKE", ordinal = 1,
             target = "Lnet/minecraft/client/gui/GuiGraphics;setColor(FFFF)V"), index = 0)
     private float dashboard$lightVignetteRed(float value) {
@@ -85,19 +67,22 @@ public abstract class OverlayMixin {
     }
     //#else
     @ModifyArg(method = "extractVignette",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/util/ARGB;colorFromFloat(FFFF)I"), index = 1)
+            at = @At(value = "INVOKE", ordinal = 1,
+                    target = "Lnet/minecraft/util/ARGB;colorFromFloat(FFFF)I"), index = 1)
     private float dashboard$vignetteRed(float value) {
         return value * ScreenOverlays.fraction(DashboardConfig.get().vignetteStrength);
     }
 
     @ModifyArg(method = "extractVignette",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/util/ARGB;colorFromFloat(FFFF)I"), index = 2)
+            at = @At(value = "INVOKE", ordinal = 1,
+                    target = "Lnet/minecraft/util/ARGB;colorFromFloat(FFFF)I"), index = 2)
     private float dashboard$vignetteGreen(float value) {
         return value * ScreenOverlays.fraction(DashboardConfig.get().vignetteStrength);
     }
 
     @ModifyArg(method = "extractVignette",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/util/ARGB;colorFromFloat(FFFF)I"), index = 3)
+            at = @At(value = "INVOKE", ordinal = 1,
+                    target = "Lnet/minecraft/util/ARGB;colorFromFloat(FFFF)I"), index = 3)
     private float dashboard$vignetteBlue(float value) {
         return value * ScreenOverlays.fraction(DashboardConfig.get().vignetteStrength);
     }

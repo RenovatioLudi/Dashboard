@@ -3,11 +3,13 @@ package gtnhqol.dashboard.forge;
 import com.mojang.blaze3d.platform.InputConstants;
 import gtnhqol.dashboard.Dashboard;
 import gtnhqol.dashboard.client.Keys;
+import gtnhqol.dashboard.client.StatusEffects;
 import gtnhqol.dashboard.client.gui.DashboardConfigScreen;
 import net.minecraft.client.KeyMapping;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.ConfigScreenHandler;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.extensions.common.IClientMobEffectExtensions;
 import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
@@ -39,6 +41,7 @@ public final class ForgeEntry {
                 if (e.phase == TickEvent.Phase.END) Dashboard.onClientTick();
             });
             ForgeHud.register();
+            StatusEffects.effectShown = effect -> IClientMobEffectExtensions.of(effect).isVisibleInGui(effect);
             ModLoadingContext.get().registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,
                     () -> new ConfigScreenHandler.ConfigScreenFactory(
                             (mc, parent) -> new DashboardConfigScreen(parent)));
