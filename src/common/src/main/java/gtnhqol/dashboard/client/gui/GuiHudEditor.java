@@ -421,6 +421,9 @@ public class GuiHudEditor extends DashboardScreen {
         lines.add(helpLine("nudge"));
         lines.add(helpLine("toggle"));
         lines.add(helpLine("reset", reset));
+        String size = Compat.keyName(Keys.sizeModifier);
+        lines.add(helpLine("resize", size));
+        lines.add(helpLine("reset_size", size, reset));
         lines.add(helpLine("lock", Compat.keyName(Keys.lock)));
         String attach = Compat.keyName(Keys.attach);
         lines.add(helpLine("attach", attach, attach));
@@ -455,14 +458,15 @@ public class GuiHudEditor extends DashboardScreen {
     }
 
     /** Turns the empty lines into a line across the tooltip, drawn with struck through dashes. */
-    private static void fillSeparators(List<String> lines) {
+    private static void fillSeparators(List<String> lines, int maxWidth) {
         int width = 0;
         for (String line : lines) {
             width = Math.max(width, Draw.font().width(line));
         }
-        // Rounded up, so the line reaches the right edge
+        // Rounded up, so the line reaches the right edge. Not past the width lines are wrapped at, or the loader wraps
+        // the dashes onto a line of their own
         int dashWidth = Math.max(1, Draw.font().width("-"));
-        char[] dashes = new char[(width + dashWidth - 1) / dashWidth];
+        char[] dashes = new char[Math.min((width + dashWidth - 1) / dashWidth, maxWidth / dashWidth)];
         Arrays.fill(dashes, '-');
         String separator = "§8§m" + new String(dashes);
         lines.replaceAll(line -> line.isEmpty() ? separator : line);
@@ -499,7 +503,7 @@ public class GuiHudEditor extends DashboardScreen {
             lines.add(noteLine("mods_tooltip.ctrl"));
         }
         GuiHelpers.wrapTooltip(lines, mouseX, width);
-        fillSeparators(lines);
+        fillSeparators(lines, GuiHelpers.getTooltipWidth(mouseX, width));
         return lines;
     }
 
@@ -757,6 +761,18 @@ public class GuiHudEditor extends DashboardScreen {
         return String.join(", ", names);
     }
 
+    private static String getSizeText(HudElement element) {
+        int step = HudLayout.getSizeStep(element);
+        int guiScale = HudLayout.getElementGuiScale(element);
+        String key = "element_tooltip.size";
+        if (guiScale == 1) {
+            key += "_smallest";
+        } else if (step == HudLayout.MAX_SIZE_STEP) {
+            key += "_largest";
+        }
+        return translate(key, step > 0 ? "+" + step : String.valueOf(step), guiScale);
+    }
+
     /** The name and the element's state first, then what it is and where its own settings are, then its mod. */
     private List<String> getTooltip(HudElement element) {
         List<String> lines = new ArrayList<>();
@@ -781,6 +797,7 @@ public class GuiHudEditor extends DashboardScreen {
                     translate("avoid_side." + firstSide.name().toLowerCase(Locale.ROOT)),
                     Compat.keyName(Keys.avoidDirection)));
         }
+        lines.add("§7" + getSizeText(element));
         if (!element.isCurrentlyShowing()) {
             lines.add(noteLine("element_tooltip.not_showing"));
         }
@@ -998,7 +1015,20 @@ public class GuiHudEditor extends DashboardScreen {
             modFilter.scroll(-direction);
         } else if (elementList.contains(mouseX, mouseY)) {
             elementList.scroll(-direction);
+        } else if (menuHidden || !getMenuBounds().contains(mouseX, mouseY)) {
+            ElementBox box = findBoxAt(mouseX, mouseY);
+            if (box != null && !HudLayout.isLocked(box.element) && Compat.isHeld(Keys.sizeModifier)) {
+                resize(box.element, direction);
+            }
         }
+    }
+
+    /** Stops shrinking at GUI scale 1, since nothing smaller can be drawn. */
+    private static void resize(HudElement element, int change) {
+        if (change < 0 && HudLayout.getElementGuiScale(element) <= 1) {
+            return;
+        }
+        HudLayout.setSizeStep(element, HudLayout.getSizeStep(element) + change);
     }
 
     @Override
@@ -1047,7 +1077,12 @@ public class GuiHudEditor extends DashboardScreen {
                 HudLayout.setLocked(element, !HudLayout.isLocked(element));
                 Compat.playClick();
             } else if (!HudLayout.isLocked(element)) {
-                HudLayout.resetPosition(element);
+                // The size with the resize key held, the position without
+                if (Compat.isHeld(Keys.sizeModifier)) {
+                    HudLayout.resetSizeStep(element);
+                } else {
+                    HudLayout.resetPosition(element);
+                }
                 Compat.playClick();
             }
             return true;

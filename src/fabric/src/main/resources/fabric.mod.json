@@ -3,7 +3,7 @@
   "id": "${mod_id}",
   "version": "${mod_version}",
   "name": "${mod_name}",
-  "description": "Move and hide the parts of your HUD in an in-game editor. A port of GT New Horizons' Dashboard. Not affiliated with the GTNH team.",
+  "description": "Move, resize and hide the parts of your HUD in an in-game editor. A port of GT New Horizons' Dashboard. Not affiliated with the GTNH team.",
   "authors": ["${mod_authors}"],
   "license": "${mod_license}",
   "environment": "client",

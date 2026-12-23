@@ -4,7 +4,7 @@ A port of [Dashboard](https://github.com/GTNewHorizons/Dashboard) from GT New Ho
 (Forge and Fabric) and 1.21.1, 26.1.2, 26.2, 26.3 and 26.4 (NeoForge and Fabric). It is client-side only, and not
 affiliated with the GTNH team.
 
-This version moves and hides the parts of Minecraft's own HUD. The original can also resize and restyle them, add
+This version moves, resizes and hides the parts of Minecraft's own HUD. The original can also restyle them, add
 elements of its own, show custom text and move other mods' HUD. Those are not ported yet.
 
 ## Using it
@@ -20,7 +20,9 @@ Hover over an element in the editor, then:
 | Move it | Drag it (hold **Shift** to stop it snapping) |
 | Move it by 1 pixel | **Arrow keys** |
 | Hide or show it | **Right-click** |
+| Resize it | Hold **Left Alt** and scroll |
 | Reset its position | **R** |
+| Reset its size | **Left Alt + R** |
 | Lock or unlock it | **L** |
 | Attach it to another element, or detach it | **A** |
 | Snap it to other elements | Hold **S** while dragging |

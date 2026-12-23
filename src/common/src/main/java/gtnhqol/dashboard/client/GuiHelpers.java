@@ -14,13 +14,18 @@ public final class GuiHelpers {
     private GuiHelpers() {
     }
 
+    /** The widest a line of a tooltip may be for the mouse there. */
+    public static int getTooltipWidth(int mouseX, int screenWidth) {
+        return Math.max(MIN_TOOLTIP_WIDTH, Math.max(screenWidth - mouseX - 16, mouseX - 20));
+    }
+
     /**
      * Splits lines too wide for the screen. A tooltip is drawn right of the mouse, or left of it when it does not fit
      * there, so the wider side counts. The rest of a bullet line is indented under its text.
      */
     public static void wrapTooltip(List<String> lines, int mouseX, int screenWidth) {
         Font font = Draw.font();
-        int maxWidth = Math.max(MIN_TOOLTIP_WIDTH, Math.max(screenWidth - mouseX - 16, mouseX - 20));
+        int maxWidth = getTooltipWidth(mouseX, screenWidth);
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i);
             if (font.width(line) <= maxWidth) {

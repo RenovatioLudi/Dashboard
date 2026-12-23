@@ -10,7 +10,7 @@ authors="${mod_authors}"
 # Client only, so a server without it is not marked as incompatible
 displayTest="IGNORE_ALL_VERSION"
 description='''
-Move and hide the parts of your HUD in an in-game editor. A port of GT New Horizons' Dashboard. Not affiliated with the GTNH team.
+Move, resize and hide the parts of your HUD in an in-game editor. A port of GT New Horizons' Dashboard. Not affiliated with the GTNH team.
 '''
 
 [[dependencies.${mod_id}]]

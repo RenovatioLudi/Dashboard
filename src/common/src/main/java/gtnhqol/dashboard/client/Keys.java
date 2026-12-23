@@ -25,12 +25,13 @@ public final class Keys {
     public static KeyMapping avoid;
     public static KeyMapping avoidDirection;
     public static KeyMapping hideMenu;
+    public static KeyMapping sizeModifier;
     public static KeyMapping freeMoveModifier;
 
     /** Read only while the editor is open, so they must not take keys from the game's own bindings. */
     private static final Set<String> EDITOR_NAMES = Set.of("key.dashboard.reset", "key.dashboard.lock",
             "key.dashboard.attach", "key.dashboard.snap", "key.dashboard.avoid", "key.dashboard.avoid_direction",
-            "key.dashboard.hide_menu",
+            "key.dashboard.hide_menu", "key.dashboard.size_modifier",
             "key.dashboard.free_move_modifier");
 
     private static final List<KeyMapping> ALL = new ArrayList<>();
@@ -49,6 +50,7 @@ public final class Keys {
         avoid = make(factory, "avoid", InputConstants.KEY_V, true);
         avoidDirection = make(factory, "avoid_direction", InputConstants.KEY_B, true);
         hideMenu = make(factory, "hide_menu", InputConstants.KEY_D, true);
+        sizeModifier = make(factory, "size_modifier", InputConstants.KEY_LALT, true);
         freeMoveModifier = make(factory, "free_move_modifier", InputConstants.KEY_LSHIFT, true);
         return ALL;
     }
