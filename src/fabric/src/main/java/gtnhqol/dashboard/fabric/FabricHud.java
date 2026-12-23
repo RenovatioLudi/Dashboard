@@ -1,6 +1,7 @@
 package gtnhqol.dashboard.fabric;
 
 //#if >=26.1.2
+import gtnhqol.dashboard.client.BarNumbers;
 import gtnhqol.dashboard.client.Draw;
 import gtnhqol.dashboard.client.Hud;
 import gtnhqol.dashboard.client.VanillaHudElements;
@@ -37,6 +38,7 @@ final class FabricHud {
         wrap(vanilla("scoreboard"), "scoreboard", false);
         wrap(vanilla("overlay_message"), "action_bar", false);
         wrap(vanilla("title_and_subtitle"), "title", false);
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("dashboard", "bar_numbers"), barNumbers());
     }
 
     private static void startFrame() {
@@ -66,6 +68,10 @@ final class FabricHud {
         return (graphics, delta) -> startFrame();
     }
 
+    private static HudElement barNumbers() {
+        return (graphics, delta) -> BarNumbers.draw(new Draw(graphics));
+    }
+
     private static void wrap(Identifier id, String part, boolean alwaysDraw) {
         HudElementRegistry.replaceElement(id, original -> (graphics, delta) ->
                 draw(original, part, alwaysDraw, graphics, () -> original.extractRenderState(graphics, delta)));
@@ -78,6 +84,10 @@ final class FabricHud {
 
     private static HudElement frameStart() {
         return graphics -> startFrame();
+    }
+
+    private static HudElement barNumbers() {
+        return graphics -> BarNumbers.draw(new Draw(graphics));
     }
 
     private static void wrap(Identifier id, String part, boolean alwaysDraw) {

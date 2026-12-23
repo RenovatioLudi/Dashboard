@@ -4,9 +4,9 @@ A port of [Dashboard](https://github.com/GTNewHorizons/Dashboard) from GT New Ho
 (Forge and Fabric) and 1.21.1, 26.1.2, 26.2, 26.3 and 26.4 (NeoForge and Fabric). It is client-side only, and not
 affiliated with the GTNH team.
 
-This version moves, resizes and hides the parts of Minecraft's own HUD, and changes the crosshair, hotbar numbers,
-screen overlays, held items and scoreboard numbers. The original can also restyle the status bars, add elements of its
-own, show custom text and move other mods' HUD. Those are not ported yet.
+This version moves, resizes and hides the parts of Minecraft's own HUD, and changes the status bars, crosshair, hotbar
+numbers, screen overlays, held items and scoreboard numbers. The original can also add elements of its own, show custom
+text and move other mods' HUD. Those are not ported yet.
 
 ## Using it
 
@@ -38,6 +38,8 @@ own keys, and **D** hides the menu.
 
 The editor's **Customize** button opens the look settings:
 
+- **Bars:** the original's three themes for health, armor, food, air, mount health, experience, horse jump and boss
+  bars, the side each bar fills from, and a number next to each bar. Resource packs made for the original's themes work.
 - **Crosshair:** the original's crosshair shapes, at 1x to 5x size.
 - **Hotbar:** numbers on the slots, showing the bound key or the slot number.
 - **Screen Overlays:** how strong the pumpkin, portal, fire, water, vignette and sleep overlays are, how high the fire
@@ -56,7 +58,7 @@ Settings are saved in `config/dashboard/`.
 ## Credits
 
 The original mod is [Dashboard](https://github.com/GTNewHorizons/Dashboard), written by Ranzu and contributors for
-GT New Horizons.
+GT New Horizons. The **Vanilla+** and **Neon Dreams** bar themes are by [Embri](https://github.com/Graymare).
 
 ## License
 

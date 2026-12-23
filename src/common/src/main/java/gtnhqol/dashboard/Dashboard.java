@@ -1,6 +1,7 @@
 package gtnhqol.dashboard;
 
 import com.mojang.logging.LogUtils;
+import gtnhqol.dashboard.client.BarThemes;
 import gtnhqol.dashboard.client.Compat;
 import gtnhqol.dashboard.client.Keys;
 import gtnhqol.dashboard.client.VanillaHudElements;
@@ -33,6 +34,7 @@ public final class Dashboard {
         HudEnv.configDir = new File(Minecraft.getInstance().gameDirectory, "config/" + MODID);
         HudEnv.translate = key -> Language.getInstance().has(key) ? I18n.get(key) : null;
         HudEnv.modName = modName;
+        HudEnv.themeAvailable = BarThemes::isAvailable;
         VanillaHudElements.register();
     }
 

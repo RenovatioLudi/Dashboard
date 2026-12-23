@@ -1,5 +1,6 @@
 package gtnhqol.dashboard.client;
 
+import gtnhqol.dashboard.hud.BarSlot;
 import gtnhqol.dashboard.hud.DashboardConfig;
 import gtnhqol.dashboard.hud.HudBounds;
 import gtnhqol.dashboard.hud.HudElement;
@@ -49,9 +50,7 @@ import net.minecraft.world.scores.PlayerScoreEntry;
 public final class VanillaHudElements {
 
     private static final int BAR_WIDTH = 182;
-    private static final int ICON_ROW_WIDTH = 81;
     private static final int ICON_SIZE = 9;
-    private static final int ICON_STEP = 8;
     private static final int ITEM_NAME_WIDTH = 150;
     private static final int ACTION_BAR_WIDTH = 200;
     private static final int LEVEL_WIDTH = 30;
@@ -61,9 +60,7 @@ public final class VanillaHudElements {
     private static final int CHAT_FADE_TICKS = 200;
     private static final int EFFECT_SIZE = 24;
     private static final int EFFECT_STEP = 25;
-    private static final int SAMPLE_LEVEL = 16;
-    /** How full the sample bars are. */
-    private static final float PREVIEW_FILL = 2 / 3f;
+    static final int SAMPLE_LEVEL = 16;
 
     private static final String[] SAMPLE_SCORES = { "Steve: §c12", "Alex: §c7", "Notch: §c3" };
     private static final String[] SAMPLE_SUBTITLES = { "subtitles.block.generic.footsteps",
@@ -89,12 +86,12 @@ public final class VanillaHudElements {
         preview(add("offhand", VanillaHudElements::getOffhandBounds), VanillaHudElements::drawOffhand)
                 .setAttachedByDefault("minecraft:hotbar");
         preview(add("experience", VanillaHudElements::getBarBounds),
-                (draw, box) -> drawBar(draw, "experience", box.x, box.y));
+                (draw, box) -> drawBarSample("experience", draw, box.x, box.y));
         preview(add("experience_level",
                 (w, h) -> new HudBounds(w / 2 - LEVEL_WIDTH / 2, h - 35, LEVEL_WIDTH, 8)),
                 (draw, box) -> drawLevel(draw, box, SAMPLE_LEVEL)).setAttachedByDefault("minecraft:experience");
         preview(add("jump_bar", VanillaHudElements::getBarBounds),
-                (draw, box) -> drawBar(draw, "jump", box.x, box.y));
+                (draw, box) -> drawBarSample("jump_bar", draw, box.x, box.y));
         //#if >=26.1.2
         preview(add("locator_bar", VanillaHudElements::getBarBounds),
                 (draw, box) -> draw.sprite("hud/locator_bar_background", box.x, box.y, BAR_WIDTH, 5));
@@ -107,6 +104,12 @@ public final class VanillaHudElements {
         row(StackedRows.FOOD);
         row(StackedRows.AIR);
         row(StackedRows.MOUNT_HEALTH);
+        BarNumbers.register();
+    }
+
+    private static void drawBarSample(String part, Draw draw, int x, int y) {
+        BarSlot slot = ThemedBars.slots().get(part);
+        BarSamples.draw(draw, HudRegistry.getElement("minecraft:" + part), slot, slot, x, y);
     }
 
     private static HudElement add(String part, HudElement.DefaultBoundsProvider bounds) {
@@ -115,7 +118,7 @@ public final class VanillaHudElements {
 
     private static void row(String part) {
         preview(add(part, (w, h) -> StackedRows.getBounds(part, w, h)),
-                (draw, box) -> drawIconRow(draw, part, box.x, box.getBottom() - ICON_SIZE));
+                (draw, box) -> drawBarSample(part, draw, box.x, box.getBottom() - ICON_SIZE));
     }
 
     /** The sample is drawn where vanilla would draw the element, and moved like the real one. */
@@ -202,7 +205,7 @@ public final class VanillaHudElements {
         StackedRows.measureVanilla(vanilla, part -> {
             HudElement element = HudRegistry.getElement("minecraft:" + part);
             return element != null && !HudLayout.isVisible(element);
-        });
+        }, ThemedBars::rowHeight);
     }
 
     /** How many hearts the mount has, counted like vanilla. 0 without a living mount. */
@@ -524,19 +527,6 @@ public final class VanillaHudElements {
                 -1);
     }
 
-    /** The experience or jump bar, two thirds full. */
-    private static void drawBar(Draw draw, String bar, int x, int y) {
-        int filled = Math.round(BAR_WIDTH * PREVIEW_FILL);
-        //#if 1.20.1
-        int v = bar.equals("jump") ? 84 : 64;
-        draw.texture(Draw.id("minecraft", "textures/gui/icons.png"), x, y, 0, v, BAR_WIDTH, 5, 256, 256, -1);
-        draw.texture(Draw.id("minecraft", "textures/gui/icons.png"), x, y, 0, v + 5, filled, 5, 256, 256, -1);
-        //#else
-        draw.sprite("hud/" + bar + "_bar_background", x, y, BAR_WIDTH, 5);
-        draw.spritePart("hud/" + bar + "_bar_progress", BAR_WIDTH, 5, x, y, filled);
-        //#endif
-    }
-
     public static void drawLevel(Draw draw, HudBounds box, int level) {
         String text = String.valueOf(level);
         int x = box.x + box.width / 2 - Draw.font().width(text) / 2;
@@ -550,64 +540,6 @@ public final class VanillaHudElements {
     /** A Wither boss bar, two thirds full. */
     private static void drawBossHealth(Draw draw, HudBounds box) {
         draw.centered(Compat.translate("entity.minecraft.wither"), box.x + BAR_WIDTH / 2, box.y, 0xFFFFFF);
-        int filled = Math.round(BAR_WIDTH * PREVIEW_FILL);
-        int y = box.y + 10;
-        //#if 1.20.1
-        draw.texture(Draw.id("minecraft", "textures/gui/bars.png"), box.x, y, 0, 50, BAR_WIDTH, 5, 256, 256, -1);
-        draw.texture(Draw.id("minecraft", "textures/gui/bars.png"), box.x, y, 0, 55, filled, 5, 256, 256, -1);
-        //#else
-        draw.sprite("boss_bar/purple_background", box.x, y, BAR_WIDTH, 5);
-        draw.spritePart("boss_bar/purple_progress", BAR_WIDTH, 5, box.x, y, filled);
-        //#endif
-    }
-
-    /** One of the small HUD icons, by its sprite name, or its place on the old icon sheet. */
-    private static void drawIcon(Draw draw, String sprite, int u, int v, int x, int y) {
-        //#if 1.20.1
-        draw.texture(Draw.id("minecraft", "textures/gui/icons.png"), x, y, u, v, ICON_SIZE, ICON_SIZE, 256, 256, -1);
-        //#else
-        draw.sprite(sprite, x, y, ICON_SIZE, ICON_SIZE);
-        //#endif
-    }
-
-    /** Ten icons worth two points each, two thirds full. */
-    private static void drawIconRow(Draw draw, String part, int left, int y) {
-        int points = Math.round(PREVIEW_FILL * 20);
-        boolean fromRight = !part.equals(StackedRows.HEALTH) && !part.equals(StackedRows.ARMOR);
-        for (int i = 0; i < 10; i++) {
-            int x = fromRight ? left + ICON_ROW_WIDTH - ICON_SIZE - i * ICON_STEP : left + i * ICON_STEP;
-            boolean full = i * 2 + 2 <= points;
-            boolean half = i * 2 + 1 == points;
-            switch (part) {
-                case StackedRows.HEALTH:
-                    drawIcon(draw, "hud/heart/container", 16, 0, x, y);
-                    if (full || half) {
-                        drawIcon(draw, full ? "hud/heart/full" : "hud/heart/half", full ? 52 : 61, 0, x, y);
-                    }
-                    break;
-                case StackedRows.ARMOR:
-                    drawIcon(draw, full ? "hud/armor_full" : half ? "hud/armor_half" : "hud/armor_empty",
-                            full ? 34 : half ? 25 : 16, 9, x, y);
-                    break;
-                case StackedRows.FOOD:
-                    drawIcon(draw, "hud/food_empty", 16, 27, x, y);
-                    if (full || half) {
-                        drawIcon(draw, full ? "hud/food_full" : "hud/food_half", full ? 52 : 61, 27, x, y);
-                    }
-                    break;
-                case StackedRows.AIR:
-                    if (full || half) {
-                        drawIcon(draw, "hud/air", 16, 18, x, y);
-                    }
-                    break;
-                default:
-                    drawIcon(draw, "hud/heart/vehicle_container", 52, 9, x, y);
-                    if (full || half) {
-                        drawIcon(draw, full ? "hud/heart/vehicle_full" : "hud/heart/vehicle_half", full ? 88 : 97, 9,
-                                x, y);
-                    }
-                    break;
-            }
-        }
+        drawBarSample("boss_health", draw, box.x, box.y + 10);
     }
 }

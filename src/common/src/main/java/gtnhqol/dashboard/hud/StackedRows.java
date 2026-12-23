@@ -3,6 +3,7 @@ package gtnhqol.dashboard.hud;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 
 /**
  * The rows of icons stacked above the hotbar, like the hearts. Where a row is depends on the rows below it, so each one
@@ -99,30 +100,39 @@ public final class StackedRows {
      * hidden one down.
      */
     public static void measureVanilla(Vanilla player, Predicate<String> hidden) {
+        measureVanilla(player, hidden, part -> -1);
+    }
+
+    /** {@code restyled} gives the height of a row that is not drawn as vanilla's icons, or -1. */
+    public static void measureVanilla(Vanilla player, Predicate<String> hidden, ToIntFunction<String> restyled) {
         int heartRows = (int) Math.ceil((player.maxHealth + player.absorption) / 2.0f / 10.0f);
         int rowStep = Math.max(10 - (heartRows - 2), 3);
         int healthGrowth = (heartRows - 1) * rowStep + ROW_HEIGHT;
         int leftShift = 0;
-        leftShift = place(HEALTH, FIRST_HEIGHT, healthGrowth, leftShift, hidden);
-        place(ARMOR, FIRST_HEIGHT + healthGrowth, player.armor > 0 ? ROW_HEIGHT : 0, leftShift, hidden);
+        leftShift = place(HEALTH, FIRST_HEIGHT, healthGrowth, leftShift, hidden, restyled);
+        place(ARMOR, FIRST_HEIGHT + healthGrowth, player.armor > 0 ? ROW_HEIGHT : 0, leftShift, hidden, restyled);
 
         // Food and the mount's hearts take each other's place
         int mountRows = (player.mountHearts + 9) / 10;
         int bottomGrowth = mountRows > 0 ? mountRows * ROW_HEIGHT : ROW_HEIGHT;
         String bottom = mountRows > 0 ? MOUNT_HEALTH : FOOD;
-        int rightShift = place(bottom, FIRST_HEIGHT, bottomGrowth, 0, hidden);
-        place(mountRows > 0 ? FOOD : MOUNT_HEALTH, FIRST_HEIGHT, ROW_HEIGHT, 0, hidden);
-        place(AIR, FIRST_HEIGHT + bottomGrowth, player.air ? ROW_HEIGHT : 0, rightShift, hidden);
+        int rightShift = place(bottom, FIRST_HEIGHT, bottomGrowth, 0, hidden, restyled);
+        place(mountRows > 0 ? FOOD : MOUNT_HEALTH, FIRST_HEIGHT, ROW_HEIGHT, 0, hidden, restyled);
+        place(AIR, FIRST_HEIGHT + bottomGrowth, player.air ? ROW_HEIGHT : 0, rightShift, hidden, restyled);
         tallest = FIRST_HEIGHT;
     }
 
-    private static int place(String part, int vanillaHeightBefore, int growth, int shift, Predicate<String> hidden) {
+    /** Returns how far the rows above have to move down. */
+    private static int place(String part, int vanillaHeightBefore, int growth, int shift, Predicate<String> hidden,
+            ToIntFunction<String> restyled) {
+        int height = restyled.applyAsInt(part);
+        int drawn = height >= 0 && growth > 0 ? height : growth;
         Row row = row(part);
         row.heightBefore = vanillaHeightBefore - shift;
         // An empty row keeps a row's size in the editor
-        row.growth = growth > 0 ? growth : ROW_HEIGHT;
+        row.growth = drawn > 0 ? drawn : ROW_HEIGHT;
         row.shift = shift;
-        return hidden.test(part) ? shift + growth : shift;
+        return shift + (hidden.test(part) ? growth : growth - drawn);
     }
 
     /** For tests. */

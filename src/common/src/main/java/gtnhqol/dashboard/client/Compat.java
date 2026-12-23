@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.client.gui.components.BossHealthOverlay;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.Screen;
@@ -153,6 +154,24 @@ public final class Compat {
         //#else
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(
                 BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.VILLAGER_AMBIENT), pitch, 0.25F));
+        //#endif
+    }
+
+    /** True while F1 hides the HUD. */
+    public static boolean isHudHidden() {
+        //#if <=26.1.2
+        return Minecraft.getInstance().options.hideGui;
+        //#else
+        return Minecraft.getInstance().gui.hud.isHidden();
+        //#endif
+    }
+
+    /** Ticks left of the pause after being hurt, which vanilla's hearts blink during. */
+    public static int hurtCooldown(LivingEntity entity) {
+        //#if <=26.2
+        return entity.invulnerableTime;
+        //#else
+        return entity.damageCooldownTime;
         //#endif
     }
 }

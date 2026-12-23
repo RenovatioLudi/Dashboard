@@ -34,7 +34,7 @@ import net.minecraft.world.item.Items;
 /** The Customize screen: one scrolling list with a section per HUD feature, so every setting is in one place. */
 public final class CustomizeScreen extends DashboardScreen {
 
-    private static final int LINE_HEIGHT = 26;
+    static final int LINE_HEIGHT = 26;
     private static final int BUTTON_HEIGHT = GuiHelpers.BUTTON_HEIGHT;
     private static final int THEME_BUTTON_WIDTH = 120;
     private static final int ICON_BUTTON_WIDTH = 20;
@@ -43,10 +43,9 @@ public final class CustomizeScreen extends DashboardScreen {
     private static final int COLUMN_GAP = 6;
     private static final int TITLE_Y = 8;
     private static final int LIST_TOP = 20;
-    private static final int HEADER_OVERHANG = 6;
+    static final int HEADER_OVERHANG = 6;
     private static final int LIST_BOTTOM_MARGIN = 30;
     private static final int SCREEN_MARGIN = 10;
-    private static final int CONTENT_WIDTH = 420;
     private static final int COLUMN_WIDTH = 150;
     private static final int STATUS_COLUMN_GAP = 4;
     private static final int SWATCH_SIZE = 20;
@@ -75,18 +74,18 @@ public final class CustomizeScreen extends DashboardScreen {
     private static final String ENTRY_SEPARATOR = "  ";
 
     /** A button or slider in the list, placed by its line as it scrolls. */
-    private static final class Control {
+    static final class Control {
 
-        private net.minecraft.client.gui.components.AbstractWidget widget;
+        net.minecraft.client.gui.components.AbstractWidget widget;
         private int x;
         private Runnable press;
-        private Supplier<List<String>> tooltip;
+        Supplier<List<String>> tooltip;
         private int icon = -1;
         /** Greyed out but still clickable, like the preview buttons while off. */
         private boolean clickableWhenGrey;
     }
 
-    private class Line {
+    class Line {
 
         final String name;
         final Control[] controls;
@@ -179,6 +178,8 @@ public final class CustomizeScreen extends DashboardScreen {
 
     private final Screen parent;
     private final Set<String> openSections = new HashSet<>();
+    /** The bars whose settings are open. */
+    private final Set<Integer> openBars = new HashSet<>();
     private final List<Line> listLines = new ArrayList<>();
     private final Scrollbar scrollbar = new Scrollbar();
     private boolean rebuildNeeded;
@@ -214,8 +215,13 @@ public final class CustomizeScreen extends DashboardScreen {
         listLines.clear();
         dragged = null;
         input = null;
-        contentWidth = Math.min(width - SCREEN_MARGIN * 2, CONTENT_WIDTH);
+        // The bars are the widest section, and every section is as wide as they are
+        BarsSection bars = new BarsSection(this, openBars);
+        contentWidth = bars.measure(width - SCREEN_MARGIN * 2);
 
+        if (header("dashboard.customize.section.bars")) {
+            bars.addLines(listLines);
+        }
         if (header("dashboard.customize.crosshair")) {
             addCrosshair();
         }
@@ -240,6 +246,11 @@ public final class CustomizeScreen extends DashboardScreen {
         done = button(width / 2 - doneWidth / 2, doneWidth, text, this::onClose);
     }
 
+    /** Makes the lines again before the next frame. */
+    void rebuild() {
+        rebuildNeeded = true;
+    }
+
     /** A section's title, with a gap below while open. False while folded, so its lines are left out. */
     private boolean header(String key) {
         listLines.add(new HeaderLine(key));
@@ -251,7 +262,7 @@ public final class CustomizeScreen extends DashboardScreen {
     }
 
     /** A section's last buttons centered, usually its Reset, with a gap below. */
-    private void sectionEnd(Control... buttons) {
+    void addSectionEnd(Control... buttons) {
         listLines.add(centeredLine(buttons));
         listLines.add(new Line(null));
     }
@@ -269,7 +280,7 @@ public final class CustomizeScreen extends DashboardScreen {
         return new Line(null, buttons);
     }
 
-    private int contentLeft() {
+    int contentLeft() {
         return (width - contentWidth) / 2;
     }
 
@@ -277,13 +288,13 @@ public final class CustomizeScreen extends DashboardScreen {
         return width / 2 - COLUMN_GAP;
     }
 
-    private static int textY(int lineY) {
+    static int textY(int lineY) {
         return lineY + (BUTTON_HEIGHT - Draw.font().lineHeight) / 2 + 1;
     }
 
     // Controls
 
-    private static Control button(int x, int buttonWidth, String label, Runnable press) {
+    static Control button(int x, int buttonWidth, String label, Runnable press) {
         Control control = new Control();
         control.x = x;
         control.widget = Button.builder(Component.literal(fit(label, buttonWidth)), pressed -> { })
@@ -292,7 +303,7 @@ public final class CustomizeScreen extends DashboardScreen {
         return control;
     }
 
-    private static Control iconButton(int x, int buttonWidth, int icon, Runnable press) {
+    static Control iconButton(int x, int buttonWidth, int icon, Runnable press) {
         Control control = button(x, buttonWidth, "", press);
         control.icon = icon;
         return control;
@@ -307,7 +318,7 @@ public final class CustomizeScreen extends DashboardScreen {
         return fitToWidth(label, buttonWidth - 12);
     }
 
-    private static String fitToWidth(String text, int maxWidth) {
+    static String fitToWidth(String text, int maxWidth) {
         if (Draw.font().width(text) <= maxWidth) {
             return text;
         }
@@ -341,7 +352,10 @@ public final class CustomizeScreen extends DashboardScreen {
                     control.widget.getY() + BUTTON_HEIGHT / 2, color);
         }
         if (control.tooltip != null && isOver(control, mouseX, mouseY)) {
-            rowTooltip = control.tooltip.get();
+            List<String> tooltip = control.tooltip.get();
+            if (tooltip != null) {
+                rowTooltip = new ArrayList<>(tooltip);
+            }
         }
     }
 
@@ -364,7 +378,7 @@ public final class CustomizeScreen extends DashboardScreen {
         return true;
     }
 
-    private static List<String> lines(String... keys) {
+    static List<String> lines(String... keys) {
         List<String> lines = new ArrayList<>();
         for (String key : keys) {
             lines.add(Compat.translate(key));
@@ -377,7 +391,7 @@ public final class CustomizeScreen extends DashboardScreen {
     }
 
     /** Forward, or back with Shift. */
-    private int clickStep() {
+    int clickStep() {
         return shift() ? -1 : 1;
     }
 
@@ -434,7 +448,7 @@ public final class CustomizeScreen extends DashboardScreen {
             config().crosshairSize = 1;
         });
         reset.widget.active = config().crosshairStyle != Crosshairs.VANILLA || config().crosshairSize != 1;
-        sectionEnd(reset);
+        addSectionEnd(reset);
     }
 
     // Hotbar
@@ -505,7 +519,7 @@ public final class CustomizeScreen extends DashboardScreen {
         reset.widget.active = config.hotbarNumbers || !config.hotbarNumberBoundKey || config.hotbarNumberUnderItems
                 || config.hotbarNumberPosition != 0 || config.hotbarNumberSize != HotbarNumbers.DEFAULT_SIZE
                 || config.hotbarNumberColor != HotbarNumbers.DEFAULT_COLOR;
-        sectionEnd(reset);
+        addSectionEnd(reset);
     }
 
     /** In steps of 25 between the smallest and largest size, wrapping around. Back with Shift. */
@@ -767,7 +781,7 @@ public final class CustomizeScreen extends DashboardScreen {
         }
         Control reset = resetButton(() -> config().hiddenHeldItems = new String[0]);
         reset.widget.active = entries.length > 0;
-        sectionEnd(reset);
+        addSectionEnd(reset);
     }
 
     /** The id above the item name, both inside the remove button's height. */
@@ -848,7 +862,7 @@ public final class CustomizeScreen extends DashboardScreen {
         listLines.add(new Line(null, numbers));
         Control reset = resetButton(() -> config().scoreboardNumbers = true);
         reset.widget.active = !shown;
-        sectionEnd(reset);
+        addSectionEnd(reset);
     }
 
     // Placement
@@ -871,7 +885,7 @@ public final class CustomizeScreen extends DashboardScreen {
         auto.tooltip = () -> lines("dashboard.customize.avoid_overlap_auto.on",
                 "dashboard.customize.avoid_overlap_auto.off");
         auto.widget.active = config.avoidOverlap;
-        sectionEnd(avoid, auto);
+        addSectionEnd(avoid, auto);
     }
 
     // The screen

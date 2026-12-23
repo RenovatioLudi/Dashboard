@@ -1,8 +1,10 @@
 package gtnhqol.dashboard.neoforge;
 
+import gtnhqol.dashboard.client.BarNumbers;
 import gtnhqol.dashboard.client.Compat;
 import gtnhqol.dashboard.client.Draw;
 import gtnhqol.dashboard.client.Hud;
+import gtnhqol.dashboard.client.ThemedBars;
 import gtnhqol.dashboard.hud.StackedRows;
 import java.util.HashMap;
 import java.util.Map;
@@ -49,6 +51,9 @@ final class NeoForgeHud {
         PARTS.put(VanillaGuiLayers.TITLE, "title");
     }
 
+    /** The stack's height before the row being drawn. */
+    private static int heightBefore;
+
     private NeoForgeHud() {
     }
 
@@ -56,6 +61,7 @@ final class NeoForgeHud {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderGuiEvent.Pre e) -> Hud.frameStart());
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, NeoForgeHud::before);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, NeoForgeHud::after);
+        NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post e) -> BarNumbers.draw(new Draw(e.getGuiGraphics())));
     }
 
     /**
@@ -68,15 +74,31 @@ final class NeoForgeHud {
                 && (part.equals(StackedRows.MOUNT_HEALTH) || gameMode != null && gameMode.canHurtPlayer());
     }
 
+    private static boolean isLeft(String part) {
+        return part.equals(StackedRows.HEALTH) || part.equals(StackedRows.ARMOR);
+    }
+
     /** How high the stack of rows is on the part's side of the hotbar. */
     private static int height(String part) {
-        boolean left = part.equals(StackedRows.HEALTH) || part.equals(StackedRows.ARMOR);
         //#if <=26.1.2
         var hud = Minecraft.getInstance().gui;
         //#else
         var hud = Minecraft.getInstance().gui.hud;
         //#endif
-        return left ? hud.leftHeight : hud.rightHeight;
+        return isLeft(part) ? hud.leftHeight : hud.rightHeight;
+    }
+
+    private static void setHeight(String part, int height) {
+        //#if <=26.1.2
+        var hud = Minecraft.getInstance().gui;
+        //#else
+        var hud = Minecraft.getInstance().gui.hud;
+        //#endif
+        if (isLeft(part)) {
+            hud.leftHeight = height;
+        } else {
+            hud.rightHeight = height;
+        }
     }
 
     private static void before(RenderGuiLayerEvent.Pre e) {
@@ -85,7 +107,8 @@ final class NeoForgeHud {
             return;
         }
         if (measures(part)) {
-            StackedRows.before(part, height(part));
+            heightBefore = height(part);
+            StackedRows.before(part, heightBefore);
         } else if (part.equals("item_name") || part.equals("action_bar")) {
             StackedRows.setTallest(Math.max(height(StackedRows.HEALTH), height(StackedRows.FOOD)));
         }
@@ -104,6 +127,11 @@ final class NeoForgeHud {
             return;
         }
         if (measures(part)) {
+            // A themed row is one line, whatever vanilla's icons took
+            int themed = ThemedBars.rowHeight(part);
+            if (themed >= 0 && height(part) > heightBefore) {
+                setHeight(part, heightBefore + themed);
+            }
             StackedRows.after(part, height(part));
         }
         Hud.end(new Draw(e.getGuiGraphics()), part);

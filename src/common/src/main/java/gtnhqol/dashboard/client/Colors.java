@@ -25,6 +25,8 @@ public final class Colors {
     public static final int GRID = 0x20FFFFFF;
     public static final int GRID_CENTER = 0x50FFFFFF;
     public static final int SECTION_HEADER = 0x50A0A0A0;
+    /** Behind the settings of an open bar on the Customize screen. */
+    public static final int BAR_SETTINGS = 0x40000000;
 
     public static final int SCROLLBAR_TRACK = 0x50A0A0A0;
     public static final int SCROLLBAR_HANDLE = 0xFFE0E0E0;

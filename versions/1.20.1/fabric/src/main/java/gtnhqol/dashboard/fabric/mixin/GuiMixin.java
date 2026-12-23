@@ -1,5 +1,6 @@
 package gtnhqol.dashboard.fabric.mixin;
 
+import gtnhqol.dashboard.client.BarNumbers;
 import gtnhqol.dashboard.client.Draw;
 import gtnhqol.dashboard.client.Hud;
 import gtnhqol.dashboard.client.VanillaHudElements;
@@ -25,6 +26,11 @@ public abstract class GuiMixin {
     private void dashboard$frameStart(GuiGraphics g, float partialTick, CallbackInfo ci) {
         Hud.frameStart();
         VanillaHudElements.measureRows();
+    }
+
+    @Inject(method = "render", at = @At("RETURN"))
+    private void dashboard$numbers(GuiGraphics g, float partialTick, CallbackInfo ci) {
+        BarNumbers.draw(new Draw(g));
     }
 
     @Inject(method = "renderHotbar", at = @At("HEAD"))

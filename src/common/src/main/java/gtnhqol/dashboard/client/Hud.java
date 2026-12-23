@@ -46,6 +46,7 @@ public final class Hud {
     public static void frameStart() {
         HudFrames.next();
         OPEN.clear();
+        ThemedBars.frameStart();
     }
 
     public static int screenWidth() {
@@ -82,6 +83,11 @@ public final class Hud {
         // A part drawn inside another one, like the XP level inside the XP bar, moves on its own
         if (!OPEN.isEmpty()) {
             draw.pop();
+        }
+        // A theme draws the bar itself, and vanilla's icons go off screen
+        if (transform != HudRegistry.Transform.INVISIBLE && ThemedBars.themeOf(part) != null) {
+            ThemedBars.draw(draw, part, transform);
+            transform = HudRegistry.Transform.INVISIBLE;
         }
         Open open = new Open(part, transform, StackedRows.isRow(part) ? StackedRows.getShift(part) : 0);
         open.apply(draw);

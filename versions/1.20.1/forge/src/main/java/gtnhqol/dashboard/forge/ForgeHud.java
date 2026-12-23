@@ -1,7 +1,9 @@
 package gtnhqol.dashboard.forge;
 
+import gtnhqol.dashboard.client.BarNumbers;
 import gtnhqol.dashboard.client.Draw;
 import gtnhqol.dashboard.client.Hud;
+import gtnhqol.dashboard.client.ThemedBars;
 import gtnhqol.dashboard.hud.StackedRows;
 import java.util.HashMap;
 import java.util.Map;
@@ -38,6 +40,9 @@ final class ForgeHud {
         put(VanillaGuiOverlay.TITLE_TEXT, "title");
     }
 
+    /** The stack's height before the row being drawn. */
+    private static int heightBefore;
+
     private ForgeHud() {
     }
 
@@ -49,6 +54,7 @@ final class ForgeHud {
         MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderGuiEvent.Pre e) -> Hud.frameStart());
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, ForgeHud::before);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, ForgeHud::after);
+        MinecraftForge.EVENT_BUS.addListener((RenderGuiEvent.Post e) -> BarNumbers.draw(new Draw(e.getGuiGraphics())));
     }
 
     /** Not in creative or spectator, where no rows are drawn and the stack's height says nothing about them. */
@@ -57,10 +63,23 @@ final class ForgeHud {
         return gameMode != null && gameMode.canHurtPlayer();
     }
 
+    private static boolean isLeft(String part) {
+        return part.equals(StackedRows.HEALTH) || part.equals(StackedRows.ARMOR);
+    }
+
     /** How high the stack of rows is on the part's side of the hotbar. */
     private static int height(String part) {
         ForgeGui hud = (ForgeGui) Minecraft.getInstance().gui;
-        return part.equals(StackedRows.HEALTH) || part.equals(StackedRows.ARMOR) ? hud.leftHeight : hud.rightHeight;
+        return isLeft(part) ? hud.leftHeight : hud.rightHeight;
+    }
+
+    private static void setHeight(String part, int height) {
+        ForgeGui hud = (ForgeGui) Minecraft.getInstance().gui;
+        if (isLeft(part)) {
+            hud.leftHeight = height;
+        } else {
+            hud.rightHeight = height;
+        }
     }
 
     private static void before(RenderGuiOverlayEvent.Pre e) {
@@ -69,7 +88,8 @@ final class ForgeHud {
             return;
         }
         if (StackedRows.isRow(part) && hasRows()) {
-            StackedRows.before(part, height(part));
+            heightBefore = height(part);
+            StackedRows.before(part, heightBefore);
         } else if (part.equals("item_name") || part.equals("action_bar")) {
             StackedRows.setTallest(Math.max(height(StackedRows.HEALTH), height(StackedRows.FOOD)));
         }
@@ -88,6 +108,11 @@ final class ForgeHud {
             return;
         }
         if (StackedRows.isRow(part) && hasRows()) {
+            // A themed row is one line, whatever vanilla's icons took
+            int themed = ThemedBars.rowHeight(part);
+            if (themed >= 0 && height(part) > heightBefore) {
+                setHeight(part, heightBefore + themed);
+            }
             StackedRows.after(part, height(part));
         }
         Hud.end(new Draw(e.getGuiGraphics()), part);

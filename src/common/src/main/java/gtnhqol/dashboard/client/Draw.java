@@ -260,6 +260,22 @@ public final class Draw implements Canvas {
     }
     //#endif
 
+    /** A part of a square texture sheet, optionally mirrored left to right. */
+    //#if <=1.21.1
+    public void sheet(ResourceLocation texture, int x, int y, int u, int v, int width, int height, int sheetSize,
+            boolean mirrored) {
+        RenderSystem.enableBlend();
+        g.blit(texture, x, y, width, height, mirrored ? u + width : u, v, mirrored ? -width : width, height, sheetSize,
+                sheetSize);
+    }
+    //#else
+    public void sheet(Identifier texture, int x, int y, int u, int v, int width, int height, int sheetSize,
+            boolean mirrored) {
+        g.blit(TEXTURED, texture, x, y, mirrored ? u + width : u, v, width, height, mirrored ? -width : width, height,
+                sheetSize, sheetSize);
+    }
+    //#endif
+
     /** A texture that inverts what is behind it, like the crosshair. */
     //#if <=1.21.1
     public void invertTexture(ResourceLocation texture, int x, int y, int u, int v, int width, int height,
