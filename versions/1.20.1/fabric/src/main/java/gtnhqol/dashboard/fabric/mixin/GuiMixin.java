@@ -1,0 +1,178 @@
+package gtnhqol.dashboard.fabric.mixin;
+
+import gtnhqol.dashboard.client.Draw;
+import gtnhqol.dashboard.client.Hud;
+import gtnhqol.dashboard.client.VanillaHudElements;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.entity.PlayerRideableJumping;
+import net.minecraft.world.scores.Objective;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Slice;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** Fabric has no HUD layer list on 1.20.1 and 1.21.1, so vanilla's draw methods are hooked. */
+@Mixin(Gui.class)
+public abstract class GuiMixin {
+
+    @Unique
+    private String dashboard$row;
+
+    @Inject(method = "render", at = @At("HEAD"))
+    private void dashboard$frameStart(GuiGraphics g, float partialTick, CallbackInfo ci) {
+        Hud.frameStart();
+        VanillaHudElements.measureRows();
+    }
+
+    @Inject(method = "renderHotbar", at = @At("HEAD"))
+    private void dashboard$beforeHotbar(float partialTick, GuiGraphics g, CallbackInfo ci) {
+        Hud.move(new Draw(g), "hotbar");
+    }
+
+    @Inject(method = "renderHotbar", at = @At("RETURN"))
+    private void dashboard$afterHotbar(float partialTick, GuiGraphics g, CallbackInfo ci) {
+        Hud.end(new Draw(g), "hotbar");
+    }
+
+    @Inject(method = "renderJumpMeter", at = @At("HEAD"), cancellable = true)
+    private void dashboard$beforeJumpBar(PlayerRideableJumping mount, GuiGraphics g, int x, CallbackInfo ci) {
+        if (!Hud.begin(new Draw(g), "jump_bar")) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "renderJumpMeter", at = @At("RETURN"))
+    private void dashboard$afterJumpBar(PlayerRideableJumping mount, GuiGraphics g, int x, CallbackInfo ci) {
+        Hud.end(new Draw(g), "jump_bar");
+    }
+
+    @Inject(method = "renderExperienceBar", at = @At("HEAD"))
+    private void dashboard$beforeExperience(GuiGraphics g, int x, CallbackInfo ci) {
+        Hud.move(new Draw(g), "experience");
+    }
+
+    @Inject(method = "renderExperienceBar", at = @At("RETURN"))
+    private void dashboard$afterExperience(GuiGraphics g, int x, CallbackInfo ci) {
+        Hud.end(new Draw(g), "experience");
+    }
+
+    @Inject(method = "renderVehicleHealth", at = @At("HEAD"), cancellable = true)
+    private void dashboard$beforeMountHealth(GuiGraphics g, CallbackInfo ci) {
+        if (!Hud.begin(new Draw(g), "mount_health")) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "renderVehicleHealth", at = @At("RETURN"))
+    private void dashboard$afterMountHealth(GuiGraphics g, CallbackInfo ci) {
+        Hud.end(new Draw(g), "mount_health");
+    }
+
+    @Inject(method = "renderSelectedItemName", at = @At("HEAD"), cancellable = true)
+    private void dashboard$beforeItemName(GuiGraphics g, CallbackInfo ci) {
+        if (!Hud.begin(new Draw(g), "item_name")) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "renderSelectedItemName", at = @At("RETURN"))
+    private void dashboard$afterItemName(GuiGraphics g, CallbackInfo ci) {
+        Hud.end(new Draw(g), "item_name");
+    }
+
+    @Inject(method = "renderEffects", at = @At("HEAD"), cancellable = true)
+    private void dashboard$beforeStatusEffects(GuiGraphics g, CallbackInfo ci) {
+        if (!Hud.begin(new Draw(g), "status_effects")) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "renderEffects", at = @At("RETURN"))
+    private void dashboard$afterStatusEffects(GuiGraphics g, CallbackInfo ci) {
+        Hud.end(new Draw(g), "status_effects");
+    }
+
+    @Inject(method = "displayScoreboardSidebar", at = @At("HEAD"), cancellable = true)
+    private void dashboard$beforeScoreboard(GuiGraphics g, Objective objective, CallbackInfo ci) {
+        if (!Hud.begin(new Draw(g), "scoreboard")) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "displayScoreboardSidebar", at = @At("RETURN"))
+    private void dashboard$afterScoreboard(GuiGraphics g, Objective objective, CallbackInfo ci) {
+        Hud.end(new Draw(g), "scoreboard");
+    }
+
+    @Inject(method = "render", at = @At(value = "INVOKE_STRING",
+            target = "Lnet/minecraft/util/profiling/ProfilerFiller;push(Ljava/lang/String;)V", args = "ldc=overlayMessage"))
+    private void dashboard$beforeActionBar(GuiGraphics g, float partialTick, CallbackInfo ci) {
+        Hud.move(new Draw(g), "action_bar");
+    }
+
+    @Inject(method = "render", slice = @Slice(from = @At(value = "INVOKE_STRING",
+            target = "Lnet/minecraft/util/profiling/ProfilerFiller;push(Ljava/lang/String;)V", args = "ldc=overlayMessage")),
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/util/profiling/ProfilerFiller;pop()V", ordinal = 0))
+    private void dashboard$afterActionBar(GuiGraphics g, float partialTick, CallbackInfo ci) {
+        Hud.end(new Draw(g), "action_bar");
+    }
+
+    @Inject(method = "render", at = @At(value = "INVOKE_STRING",
+            target = "Lnet/minecraft/util/profiling/ProfilerFiller;push(Ljava/lang/String;)V", args = "ldc=titleAndSubtitle"))
+    private void dashboard$beforeTitle(GuiGraphics g, float partialTick, CallbackInfo ci) {
+        Hud.move(new Draw(g), "title");
+    }
+
+    @Inject(method = "render", slice = @Slice(from = @At(value = "INVOKE_STRING",
+            target = "Lnet/minecraft/util/profiling/ProfilerFiller;push(Ljava/lang/String;)V", args = "ldc=titleAndSubtitle")),
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/util/profiling/ProfilerFiller;pop()V", ordinal = 0))
+    private void dashboard$afterTitle(GuiGraphics g, float partialTick, CallbackInfo ci) {
+        Hud.end(new Draw(g), "title");
+    }
+
+    // Armor, hearts, food and air are drawn one after the other in one method, told apart by its profiler sections
+
+    @Inject(method = "renderPlayerHealth", at = @At(value = "INVOKE_STRING",
+            target = "Lnet/minecraft/util/profiling/ProfilerFiller;push(Ljava/lang/String;)V", args = "ldc=armor"))
+    private void dashboard$startArmor(GuiGraphics g, CallbackInfo ci) {
+        dashboard$nextRow(g, "armor");
+    }
+
+    @Inject(method = "renderPlayerHealth", at = @At(value = "INVOKE_STRING",
+            target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V", args = "ldc=health"))
+    private void dashboard$startHealth(GuiGraphics g, CallbackInfo ci) {
+        dashboard$nextRow(g, "health");
+    }
+
+    @Inject(method = "renderPlayerHealth", at = @At(value = "INVOKE_STRING",
+            target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V", args = "ldc=food"))
+    private void dashboard$startFood(GuiGraphics g, CallbackInfo ci) {
+        dashboard$nextRow(g, "food");
+    }
+
+    @Inject(method = "renderPlayerHealth", at = @At(value = "INVOKE_STRING",
+            target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V", args = "ldc=air"))
+    private void dashboard$startAir(GuiGraphics g, CallbackInfo ci) {
+        dashboard$nextRow(g, "air");
+    }
+
+    @Inject(method = "renderPlayerHealth", at = @At("RETURN"))
+    private void dashboard$endRows(GuiGraphics g, CallbackInfo ci) {
+        dashboard$nextRow(g, null);
+    }
+
+    @Unique
+    private void dashboard$nextRow(GuiGraphics g, String part) {
+        Draw draw = new Draw(g);
+        if (dashboard$row != null) {
+            Hud.end(draw, dashboard$row);
+        }
+        dashboard$row = part;
+        if (part != null) {
+            Hud.move(draw, part);
+        }
+    }
+}

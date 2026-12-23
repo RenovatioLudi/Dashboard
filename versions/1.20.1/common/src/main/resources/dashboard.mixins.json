@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "gtnhqol.dashboard.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "BossOverlayAccessor",
+    "BossOverlayMixin",
+    "ChatAccessor",
+    "ChatMixin",
+    "ChatScreenMixin",
+    "ContextualBarMixin",
+    "ExperienceLevelMixin",
+    "GuiAccessor",
+    "OffhandMixin",
+    "SubtitleAccessor",
+    "SubtitleMixin",
+    "ToastAccessor",
+    "ToastMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
