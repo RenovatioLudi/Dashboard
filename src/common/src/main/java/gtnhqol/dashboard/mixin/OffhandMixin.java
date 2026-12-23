@@ -23,8 +23,10 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-//#else
+//#elif <=26.3
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+//#else
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //#endif
 
@@ -95,7 +97,7 @@ public abstract class OffhandMixin {
                 Hud.screenHeight() - 19, delta, player, offhand, 10);
         Hud.end(draw, "offhand");
     }
-    //#else
+    //#elif <=26.3
     @Shadow
     private void extractSlot(GuiGraphicsExtractor graphics, int x, int y, DeltaTracker delta, Player player,
             ItemStack stack, int seed) {
@@ -121,6 +123,34 @@ public abstract class OffhandMixin {
         draw.offhandSlot(left, Hud.screenWidth(), Hud.screenHeight());
         extractSlot(graphics, left ? Hud.screenWidth() / 2 - 117 : Hud.screenWidth() / 2 + 101,
                 Hud.screenHeight() - 19, delta, player, offhand, 10);
+        Hud.end(draw, "offhand");
+    }
+    //#else
+    @Shadow
+    private void extractSlot(GuiGraphicsExtractor graphics, int x, int y, Player player,
+            ItemStack stack, int seed) {
+    }
+
+    @ModifyVariable(method = "extractItemHotbar", at = @At("STORE"), ordinal = 0)
+    private ItemStack dashboard$leaveOut(ItemStack offhand) {
+        return ItemStack.EMPTY;
+    }
+
+    @Inject(method = "extractItemHotbar", at = @At("RETURN"))
+    private void dashboard$draw(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        Player player = dashboard$player();
+        if (player == null) {
+            return;
+        }
+        ItemStack offhand = player.getOffhandItem();
+        Draw draw = new Draw(graphics);
+        if (offhand.isEmpty() || !Hud.begin(draw, "offhand")) {
+            return;
+        }
+        boolean left = player.getMainArm().getOpposite() == HumanoidArm.LEFT;
+        draw.offhandSlot(left, Hud.screenWidth(), Hud.screenHeight());
+        extractSlot(graphics, left ? Hud.screenWidth() / 2 - 117 : Hud.screenWidth() / 2 + 101,
+                Hud.screenHeight() - 19, player, offhand, 10);
         Hud.end(draw, "offhand");
     }
     //#endif

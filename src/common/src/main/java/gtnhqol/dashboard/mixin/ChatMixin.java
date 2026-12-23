@@ -40,7 +40,7 @@ public abstract class ChatMixin {
             CallbackInfo ci) {
         Hud.end(new Draw(graphics), "chat");
     }
-    //#else
+    //#elif <=26.3
     @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;III"
             + "Lnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V", at = @At("HEAD"))
     private void dashboard$move(GuiGraphicsExtractor graphics, Font font, int ticks, int mouseX, int mouseY,
@@ -51,6 +51,20 @@ public abstract class ChatMixin {
     @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;III"
             + "Lnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V", at = @At("RETURN"))
     private void dashboard$moveBack(GuiGraphicsExtractor graphics, Font font, int ticks, int mouseX, int mouseY,
+            ChatComponent.DisplayMode displayMode, boolean changeCursor, CallbackInfo ci) {
+        Hud.end(new Draw(graphics), "chat");
+    }
+    //#else
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;I"
+            + "Lnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V", at = @At("HEAD"))
+    private void dashboard$move(GuiGraphicsExtractor graphics, Font font, int ticks,
+            ChatComponent.DisplayMode displayMode, boolean changeCursor, CallbackInfo ci) {
+        Hud.move(new Draw(graphics), "chat");
+    }
+
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;I"
+            + "Lnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V", at = @At("RETURN"))
+    private void dashboard$moveBack(GuiGraphicsExtractor graphics, Font font, int ticks,
             ChatComponent.DisplayMode displayMode, boolean changeCursor, CallbackInfo ci) {
         Hud.end(new Draw(graphics), "chat");
     }

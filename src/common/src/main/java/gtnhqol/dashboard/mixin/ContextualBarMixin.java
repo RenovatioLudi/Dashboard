@@ -57,7 +57,7 @@ public abstract class ContextualBarMixin {
         return bar instanceof JumpableVehicleBar ? "jump_bar" : "locator_bar";
     }
     //#endif
-    //#if >=26.1.2
+    //#if 26.1.2 26.2 26.3
 
     @Inject(method = { "extractBackground", "extractRenderState" }, at = @At("HEAD"))
     private void dashboard$move(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
@@ -66,6 +66,17 @@ public abstract class ContextualBarMixin {
 
     @Inject(method = { "extractBackground", "extractRenderState" }, at = @At("RETURN"))
     private void dashboard$moveBack(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+        Hud.end(new Draw(graphics), dashboard$part());
+    }
+    //#elif >=26.4
+
+    @Inject(method = { "extractBackground", "extractRenderState" }, at = @At("HEAD"))
+    private void dashboard$move(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        Hud.move(new Draw(graphics), dashboard$part());
+    }
+
+    @Inject(method = { "extractBackground", "extractRenderState" }, at = @At("RETURN"))
+    private void dashboard$moveBack(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         Hud.end(new Draw(graphics), dashboard$part());
     }
     //#endif
