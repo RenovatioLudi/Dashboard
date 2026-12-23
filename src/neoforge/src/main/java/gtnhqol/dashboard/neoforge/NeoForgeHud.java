@@ -114,7 +114,10 @@ final class NeoForgeHud {
     private static void before(RenderGuiLayerEvent.Pre e) {
         String part = PARTS.get(e.getName());
         if (part == null) {
-            if (isOtherMods(e.getName().getNamespace())) {
+            String under = ModHud.partUnder(e.getName().toString());
+            if (under != null) {
+                Hud.follow(new Draw(e.getGuiGraphics()), under);
+            } else if (isOtherMods(e.getName().getNamespace())) {
                 ModHud.begin(new Draw(e.getGuiGraphics()), e.getName().toString(), e.getName().getNamespace());
             }
             return;
@@ -137,7 +140,9 @@ final class NeoForgeHud {
     private static void after(RenderGuiLayerEvent.Post e) {
         String part = PARTS.get(e.getName());
         if (part == null) {
-            if (isOtherMods(e.getName().getNamespace())) {
+            if (ModHud.partUnder(e.getName().toString()) != null) {
+                new Draw(e.getGuiGraphics()).pop();
+            } else if (isOtherMods(e.getName().getNamespace())) {
                 ModHud.end(new Draw(e.getGuiGraphics()));
             }
             return;

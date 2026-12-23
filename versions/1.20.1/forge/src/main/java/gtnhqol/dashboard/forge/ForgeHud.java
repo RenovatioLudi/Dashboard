@@ -56,6 +56,9 @@ final class ForgeHud {
             Hud.frameStart();
             OwnElements.renderBefore(new Draw(e.getGuiGraphics()));
         });
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGH, ForgeHud::beforeUnderlays);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, true, RenderGuiOverlayEvent.Pre.class,
+                ForgeHud::afterUnderlays);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, ForgeHud::before);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, ForgeHud::after);
         MinecraftForge.EVENT_BUS.addListener((RenderGuiEvent.Post e) ->
@@ -90,6 +93,26 @@ final class ForgeHud {
     /** A part another mod added, which gets a box of its own. */
     private static boolean isOtherMods(String namespace) {
         return !namespace.equals("minecraft") && !namespace.equals("forge") && !namespace.equals("dashboard");
+    }
+
+    // Other mods may draw under a part while its Pre event runs, like AppleSkin's exhaustion bar under the food. These
+    // two move that with the part. The part's own move starts after them, at LOWEST.
+
+    private static boolean underlaysMoved;
+
+    private static void beforeUnderlays(RenderGuiOverlayEvent.Pre e) {
+        String part = PARTS.get(e.getOverlay().id());
+        underlaysMoved = part != null;
+        if (underlaysMoved) {
+            Hud.follow(new Draw(e.getGuiGraphics()), part);
+        }
+    }
+
+    private static void afterUnderlays(RenderGuiOverlayEvent.Pre e) {
+        if (underlaysMoved) {
+            underlaysMoved = false;
+            new Draw(e.getGuiGraphics()).pop();
+        }
     }
 
     private static void before(RenderGuiOverlayEvent.Pre e) {

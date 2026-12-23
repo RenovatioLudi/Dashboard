@@ -79,6 +79,7 @@ something. Tick the mod under **Mods** in the editor menu to see its boxes.
 - On 1.20.1 and 1.21.1 Fabric there is one box per draw hook, so things a mod draws from the same hook move together.
 - A mod that draws its HUD without registering it with the loader can't be moved.
 - Anything that covers almost the whole screen stays where it is.
+- AppleSkin's overlays get no boxes of their own. They go where the health and food bars go.
 
 Settings are saved in `config/dashboard/`.
 

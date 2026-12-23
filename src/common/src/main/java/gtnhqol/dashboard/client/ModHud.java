@@ -4,6 +4,7 @@ import gtnhqol.dashboard.hud.HudBounds;
 import gtnhqol.dashboard.hud.HudElement;
 import gtnhqol.dashboard.hud.HudLayout;
 import gtnhqol.dashboard.hud.HudRegistry;
+import gtnhqol.dashboard.hud.StackedRows;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
@@ -19,12 +20,27 @@ public final class ModHud {
     /** A part this much of the screen in both directions is an overlay, which stays where it is. */
     private static final float OVERLAY_SHARE = 0.9F;
 
+    /** Layers a mod draws over a vanilla part. They go where that part goes instead of getting a box. */
+    private static final Map<String, String> ADD_ONS = Map.of(
+            "appleskin:health_restored", StackedRows.HEALTH,
+            "appleskin:hunger_restored", StackedRows.FOOD,
+            "appleskin:saturation_level", StackedRows.FOOD,
+            "appleskin:exhaustion_level", StackedRows.FOOD);
+
     private static final class Part {
 
+        private final String id;
+        private final String modId;
+        /** Null until it has drawn, so that a layer which never draws stays out of the editor's lists. */
         private HudElement element;
         /** Where the mod draws it, before the player's move. Null until it has drawn. */
         private HudBounds bounds;
         private boolean overlay;
+
+        private Part(String id, String modId) {
+            this.id = id;
+            this.modId = modId;
+        }
     }
 
     /** One part being drawn, and the area its draws have covered, in screen coordinates. */
@@ -56,6 +72,11 @@ public final class ModHud {
         OPEN.clear();
     }
 
+    /** The vanilla part that the layer with this id draws over, or null. */
+    public static String partUnder(String id) {
+        return ADD_ONS.get(id);
+    }
+
     /** True while a mod's part is drawing. */
     public static boolean isDrawing() {
         return !OPEN.isEmpty();
@@ -63,7 +84,7 @@ public final class ModHud {
 
     /** Before the mod draws the part with this id, like "jade:overlay". Always pair with end. */
     public static void begin(Draw draw, String id, String modId) {
-        Part part = PARTS.computeIfAbsent(id, key -> create(key, modId));
+        Part part = PARTS.computeIfAbsent(id, key -> new Part(key, modId));
         HudRegistry.Transform transform = HudRegistry.Transform.NONE;
         if (part.bounds != null && !part.overlay) {
             // Hidden parts are drawn off screen, so their box stays known and they can be shown again
@@ -97,6 +118,9 @@ public final class ModHud {
         int y = (int) Math.floor(top + 0.01F);
         part.bounds = new HudBounds(x, y, (int) Math.ceil(right - 0.01F) - x, (int) Math.ceil(bottom - 0.01F) - y);
         if (!part.overlay) {
+            if (part.element == null) {
+                register(part);
+            }
             part.element.markRendered();
         }
     }
@@ -149,16 +173,13 @@ public final class ModHud {
         return Math.round(transform.y + transform.scale * (y + transform.backY));
     }
 
-    private static Part create(String id, String modId) {
-        Part part = new Part();
-        String name = name(id);
-        part.element = new HudElement(id, (width, height) -> part.bounds != null ? part.bounds
-                : new HudBounds(0, 0, 0, 0))
-                .setModId(modId)
+    private static void register(Part part) {
+        String name = name(part.id);
+        part.element = new HudElement(part.id, (width, height) -> part.bounds)
+                .setModId(part.modId)
                 .setDisplayName(() -> name)
-                .setActiveCheck(() -> part.bounds != null && !part.overlay);
+                .setActiveCheck(() -> !part.overlay);
         HudRegistry.register(part.element);
-        return part;
     }
 
     /** "jade:block_overlay" shows as "Block Overlay". */

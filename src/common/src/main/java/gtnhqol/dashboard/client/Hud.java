@@ -127,6 +127,22 @@ public final class Hud {
         open(draw, part, transform != null ? transform : HudRegistry.Transform.INVISIBLE);
     }
 
+    /**
+     * Sends what another mod draws over a part, like AppleSkin's food overlays, to wherever the part is. It is left
+     * out with a hidden part, and with a themed bar, which has no vanilla icons to sit on. Pop after drawing.
+     */
+    public static void follow(Draw draw, String part) {
+        HudElement element = element(part);
+        HudRegistry.Transform transform = HudRegistry.Transform.NONE;
+        if (element != null) {
+            boolean gone = !HudLayout.isVisible(element) || HudRegistry.isHidingContent(element)
+                    || ThemedBars.themeOf(part) != null;
+            transform = gone ? HudRegistry.Transform.INVISIBLE
+                    : HudRegistry.getTransform(element, screenWidth(), screenHeight());
+        }
+        new Open(part, transform, StackedRows.isRow(part) ? StackedRows.getShift(part) : 0).apply(draw);
+    }
+
     /** Also closes anything still open inside the part. */
     public static void end(Draw draw, String part) {
         if (OPEN.stream().noneMatch(open -> open.part.equals(part))) {
