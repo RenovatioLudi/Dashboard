@@ -35,7 +35,10 @@ public final class FabricClient implements ClientModInitializer {
         FabricHud.register();
         //#endif
 
-        ClientTickEvents.END_CLIENT_TICK.register(mc -> Dashboard.onClientTick());
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            Dashboard.onClientTick();
+            FabricModHud.wrapNew();
+        });
         ClientLifecycleEvents.CLIENT_STARTED.register(mc ->
                 Dashboard.onClientStarted(id -> FabricLoader.getInstance().getModContainer(id)
                         .map(mod -> mod.getMetadata().getName()).orElse(id)));

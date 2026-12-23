@@ -18,6 +18,8 @@
     "GuiAccessor",
     "HeldItemMixin",
     "HotbarNumbersMixin",
+    "ModHudMixin",
+    "ModHudTextMixin",
     "MouseHandlerAccessor",
     "OffhandMixin",
     "OverlayMixin",

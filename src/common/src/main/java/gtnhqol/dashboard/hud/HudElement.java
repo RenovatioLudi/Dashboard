@@ -208,7 +208,7 @@ public final class HudElement {
         return shownSinceFrame;
     }
 
-    void markRendered() {
+    public void markRendered() {
         int frame = HudFrames.current();
         if (!isDrawnNow()) {
             shownSinceFrame = frame;

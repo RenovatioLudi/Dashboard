@@ -5,8 +5,7 @@ A port of [Dashboard](https://github.com/GTNewHorizons/Dashboard) from GT New Ho
 affiliated with the GTNH team.
 
 This version moves, resizes and hides the parts of Minecraft's own HUD, changes how they look, and adds a few elements
-of its own, including your own text with live values. The original can also move other mods' HUD. That is not ported
-yet.
+of its own, including your own text with live values. It can move, resize and hide other mods' HUD too.
 
 ## Using it
 
@@ -71,6 +70,15 @@ The editor's **Info Text** button lets you put your own text on the HUD. A line 
 **Preset Lines** boxes list what there is. Each block of text is its own element that you can move and resize.
 
 There are three layouts. Bind **Next HUD Layout** to switch between them.
+
+### Other mods' HUD
+
+A HUD part that another mod registers with NeoForge, Forge or Fabric gets its own box in the editor once it has drawn
+something. Tick the mod under **Mods** in the editor menu to see its boxes.
+
+- On 1.20.1 and 1.21.1 Fabric there is one box per draw hook, so things a mod draws from the same hook move together.
+- A mod that draws its HUD without registering it with the loader can't be moved.
+- Anything that covers almost the whole screen stays where it is.
 
 Settings are saved in `config/dashboard/`.
 

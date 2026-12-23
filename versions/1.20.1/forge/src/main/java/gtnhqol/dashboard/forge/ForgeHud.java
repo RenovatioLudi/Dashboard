@@ -2,6 +2,7 @@ package gtnhqol.dashboard.forge;
 
 import gtnhqol.dashboard.client.Draw;
 import gtnhqol.dashboard.client.Hud;
+import gtnhqol.dashboard.client.ModHud;
 import gtnhqol.dashboard.client.OwnElements;
 import gtnhqol.dashboard.client.ThemedBars;
 import gtnhqol.dashboard.hud.StackedRows;
@@ -86,9 +87,17 @@ final class ForgeHud {
         }
     }
 
+    /** A part another mod added, which gets a box of its own. */
+    private static boolean isOtherMods(String namespace) {
+        return !namespace.equals("minecraft") && !namespace.equals("forge") && !namespace.equals("dashboard");
+    }
+
     private static void before(RenderGuiOverlayEvent.Pre e) {
         String part = PARTS.get(e.getOverlay().id());
         if (part == null) {
+            if (isOtherMods(e.getOverlay().id().getNamespace())) {
+                ModHud.begin(new Draw(e.getGuiGraphics()), e.getOverlay().id().toString(), e.getOverlay().id().getNamespace());
+            }
             return;
         }
         if (StackedRows.isRow(part) && hasRows()) {
@@ -109,6 +118,9 @@ final class ForgeHud {
     private static void after(RenderGuiOverlayEvent.Post e) {
         String part = PARTS.get(e.getOverlay().id());
         if (part == null) {
+            if (isOtherMods(e.getOverlay().id().getNamespace())) {
+                ModHud.end(new Draw(e.getGuiGraphics()));
+            }
             return;
         }
         if (StackedRows.isRow(part) && hasRows()) {

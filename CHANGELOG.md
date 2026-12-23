@@ -7,3 +7,4 @@
 - Dashboard's own elements: status effect boxes in place of Minecraft's icons, your inventory, armor and durability,
   item pickups and pictures, with their settings.
 - Info Text: your own text on the HUD, with live values, conditions, colors and icons, and its editor.
+- Other mods' HUD, where they register it with the mod loader: move, resize and hide it like the rest.

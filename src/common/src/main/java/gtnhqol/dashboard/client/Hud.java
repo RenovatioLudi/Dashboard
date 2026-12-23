@@ -46,6 +46,7 @@ public final class Hud {
     public static void frameStart() {
         HudFrames.next();
         OPEN.clear();
+        ModHud.frameStart();
         ThemedBars.frameStart();
     }
 

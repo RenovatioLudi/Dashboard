@@ -3,6 +3,7 @@ package gtnhqol.dashboard.neoforge;
 import gtnhqol.dashboard.client.Compat;
 import gtnhqol.dashboard.client.Draw;
 import gtnhqol.dashboard.client.Hud;
+import gtnhqol.dashboard.client.ModHud;
 import gtnhqol.dashboard.client.OwnElements;
 import gtnhqol.dashboard.client.ThemedBars;
 import gtnhqol.dashboard.hud.StackedRows;
@@ -105,9 +106,17 @@ final class NeoForgeHud {
         }
     }
 
+    /** A part another mod added, which gets a box of its own. */
+    private static boolean isOtherMods(String namespace) {
+        return !namespace.equals("minecraft") && !namespace.equals("neoforge") && !namespace.equals("dashboard");
+    }
+
     private static void before(RenderGuiLayerEvent.Pre e) {
         String part = PARTS.get(e.getName());
         if (part == null) {
+            if (isOtherMods(e.getName().getNamespace())) {
+                ModHud.begin(new Draw(e.getGuiGraphics()), e.getName().toString(), e.getName().getNamespace());
+            }
             return;
         }
         if (measures(part)) {
@@ -128,6 +137,9 @@ final class NeoForgeHud {
     private static void after(RenderGuiLayerEvent.Post e) {
         String part = PARTS.get(e.getName());
         if (part == null) {
+            if (isOtherMods(e.getName().getNamespace())) {
+                ModHud.end(new Draw(e.getGuiGraphics()));
+            }
             return;
         }
         if (measures(part)) {
