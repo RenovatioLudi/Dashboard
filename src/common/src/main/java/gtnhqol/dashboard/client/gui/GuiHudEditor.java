@@ -99,6 +99,10 @@ public class GuiHudEditor extends DashboardScreen {
                 () -> DashboardConfig.get().showPositions = !DashboardConfig.get().showPositions));
         buttonRows.add(toggleRow);
 
+        List<Button> screenRow = new ArrayList<>();
+        screenRow.add(button("customize", () -> Compat.setScreen(new CustomizeScreen(this))));
+        buttonRows.add(screenRow);
+
         List<Button> actionRow = new ArrayList<>();
         actionRow.add(button("done", this::onClose));
         actionRow.add(button("reset", GuiHudEditor::resetShownMods));

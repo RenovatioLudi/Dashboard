@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "gtnhqol.dashboard.forge.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "FluidOverlayMixin",
+    "SleepFadeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

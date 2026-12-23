@@ -120,6 +120,9 @@ public final class Hud {
         if (OPEN.stream().noneMatch(open -> open.part.equals(part))) {
             return;
         }
+        if (part.equals("hotbar")) {
+            HotbarNumbers.drawOverItems(draw);
+        }
         draw.pop();
         while (!OPEN.pop().part.equals(part)) {
             // Inner parts have no move of their own left to undo

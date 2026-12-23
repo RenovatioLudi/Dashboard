@@ -36,10 +36,11 @@ legacyForge {
 mixin {
     add sourceSets.main, 'dashboard.refmap.json'
     config 'dashboard.mixins.json'
+    config 'dashboard.forge.mixins.json'
 }
 
 jar {
-    manifest.attributes(['MixinConfigs': 'dashboard.mixins.json'])
+    manifest.attributes(['MixinConfigs': 'dashboard.mixins.json,dashboard.forge.mixins.json'])
 }
 
 dependencies {
@@ -62,7 +63,7 @@ processResources {
         expand props
     }
     // Fabric names its own refmap, so only the Forge jar's copy of the config names this one
-    filesMatching('dashboard.mixins.json') {
+    filesMatching(['dashboard.mixins.json', 'dashboard.forge.mixins.json']) {
         filter { it.replace('"required": true,', '"required": true, "refmap": "dashboard.refmap.json",') }
     }
 }

@@ -22,6 +22,26 @@ public final class DashboardConfig {
     public boolean avoidOverlap = false;
     public boolean avoidOverlapAuto = false;
     public int activeLayout = 1;
+    public int crosshairStyle = 0;
+    public int crosshairSize = 1;
+    public boolean hotbarNumbers = false;
+    public boolean hotbarNumberBoundKey = true;
+    public boolean hotbarNumberUnderItems = false;
+    public int hotbarNumberPosition = 0;
+    public int hotbarNumberSize = 75;
+    public int hotbarNumberColor = 15;
+    public String[] hiddenHeldItems = {};
+    public boolean scoreboardNumbers = true;
+    public int pumpkinOpacity = 100;
+    public int portalOpacity = 100;
+    public int fireOpacity = 100;
+    public int fireHeight = 100;
+    public int waterOpacity = 100;
+    public int vignetteStrength = 100;
+    public int sleepFadeStrength = 100;
+    public int hurtShakeStrength = 100;
+    public int nauseaStrength = 100;
+    public boolean nightVisionFlicker = true;
 
     public static DashboardConfig get() {
         if (instance == null) {
@@ -42,6 +62,9 @@ public final class DashboardConfig {
                 if (loaded != null) {
                     if (loaded.shownEditorMods == null) {
                         loaded.shownEditorMods = new DashboardConfig().shownEditorMods;
+                    }
+                    if (loaded.hiddenHeldItems == null) {
+                        loaded.hiddenHeldItems = new String[0];
                     }
                     return loaded;
                 }

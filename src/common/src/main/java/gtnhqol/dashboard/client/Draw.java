@@ -10,6 +10,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 //#if <=1.21.1
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.math.Axis;
 import net.minecraft.client.gui.GuiGraphics;
@@ -34,9 +35,11 @@ public final class Draw implements Canvas {
     //#if 26.1.2 26.2 26.3
 
     private static final RenderPipeline TEXTURED = RenderPipelines.GUI_TEXTURED;
+    private static final RenderPipeline INVERTED = RenderPipelines.CROSSHAIR;
     //#elif >=26.4
 
     private static final GuiPipeline TEXTURED = GuiPipeline.TEXTURED;
+    private static final GuiPipeline INVERTED = GuiPipeline.CROSSHAIR;
     //#endif
 
     //#if <=1.21.1
@@ -133,6 +136,14 @@ public final class Draw implements Canvas {
         g.pose().scale(scale, scale, 1);
         //#else
         g.pose().scale(scale, scale);
+        //#endif
+    }
+
+    public void scale(float x, float y) {
+        //#if <=1.21.1
+        g.pose().scale(x, y, 1);
+        //#else
+        g.pose().scale(x, y);
         //#endif
     }
 
@@ -248,6 +259,110 @@ public final class Draw implements Canvas {
                 fullHeight);
     }
     //#endif
+
+    /** A texture that inverts what is behind it, like the crosshair. */
+    //#if <=1.21.1
+    public void invertTexture(ResourceLocation texture, int x, int y, int u, int v, int width, int height,
+            int textureWidth, int textureHeight) {
+        startInvert();
+        g.blit(texture, x, y, (float) u, (float) v, width, height, textureWidth, textureHeight);
+        endInvert();
+    }
+
+    /** What is drawn next inverts what is behind it. */
+    public void startInvert() {
+        g.flush();
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR, GlStateManager.SourceFactor.ONE,
+                GlStateManager.DestFactor.ZERO);
+    }
+
+    private void endInvert() {
+        g.flush();
+        RenderSystem.defaultBlendFunc();
+    }
+    //#else
+    public void invertTexture(Identifier texture, int x, int y, int u, int v, int width, int height,
+            int textureWidth, int textureHeight) {
+        g.blit(INVERTED, texture, x, y, u, v, width, height, textureWidth, textureHeight);
+    }
+    //#endif
+
+    public void vanillaCrosshair(int x, int y) {
+        //#if 1.20.1
+        invertTexture(id("minecraft", "textures/gui/icons.png"), x, y, 0, 0, 15, 15, 256, 256);
+        //#elif 1.21.1
+        startInvert();
+        g.blitSprite(id("minecraft", "hud/crosshair"), x, y, 15, 15);
+        endInvert();
+        //#else
+        g.blitSprite(INVERTED, id("minecraft", "hud/crosshair"), x, y, 15, 15);
+        //#endif
+    }
+
+    public void fillGradient(int x0, int y0, int x1, int y1, int top, int bottom) {
+        g.fillGradient(x0, y0, x1, y1, top, bottom);
+    }
+
+    /**
+     * A whole texture file stretched over a box, or one frame of an animated one. Frames are stacked from the top.
+     */
+    //#if <=1.21.1
+    public void stretched(ResourceLocation texture, int x, int y, int width, int height, int frame, int frames,
+            int tint) {
+    //#else
+    public void stretched(Identifier texture, int x, int y, int width, int height, int frame, int frames, int tint) {
+    //#endif
+        push();
+        translate(x, y);
+        scale(width / 256f, height / 256f);
+        texture(texture, 0, 0, 0, frame * 256, 256, 256, 256, frames * 256, tint);
+        pop();
+    }
+
+    /** Darkens by the texture's color times the strength, like vanilla's vignette. */
+    public void vignette(int width, int height, float strength) {
+        int level = Math.round(strength * 255);
+        int tint = 0xFF000000 | level << 16 | level << 8 | level;
+        push();
+        scale(width / 256f, height / 256f);
+        //#if <=1.21.1
+        g.flush();
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR);
+        g.setColor(strength, strength, strength, 1);
+        g.blit(id("minecraft", "textures/misc/vignette.png"), 0, 0, 0f, 0f, 256, 256, 256, 256);
+        g.flush();
+        g.setColor(1, 1, 1, 1);
+        RenderSystem.defaultBlendFunc();
+        //#elif <=26.3
+        g.blit(RenderPipelines.VIGNETTE, id("minecraft", "textures/misc/vignette.png"), 0, 0, 0, 0, 256, 256, 256,
+                256, tint);
+        //#else
+        g.blit(GuiPipeline.VIGNETTE, id("minecraft", "textures/misc/vignette.png"), 0, 0, 0, 0, 256, 256, 256, 256,
+                tint);
+        //#endif
+        pop();
+    }
+
+    /** Vanilla's hotbar background. */
+    public void hotbar(int x, int y) {
+        //#if 1.20.1
+        texture(id("minecraft", "textures/gui/widgets.png"), x, y, 0, 0, 182, 22, 256, 256, -1);
+        //#else
+        sprite("hud/hotbar", x, y, 182, 22);
+        //#endif
+    }
+
+    /** The frame around the selected slot, at its place for the first slot of a hotbar at x, y. */
+    public void hotbarSelection(int x, int y) {
+        //#if 1.20.1
+        texture(id("minecraft", "textures/gui/widgets.png"), x - 1, y - 1, 0, 22, 24, 22, 256, 256, -1);
+        //#else
+        sprite("hud/hotbar_selection", x - 1, y - 1, 24, 23);
+        //#endif
+    }
 
     /** The frame of the off-hand slot beside the hotbar. */
     public void offhandSlot(boolean left, int screenWidth, int screenHeight) {

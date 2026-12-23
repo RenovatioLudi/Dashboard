@@ -6,17 +6,26 @@
   "client": [
     "BossOverlayAccessor",
     "BossOverlayMixin",
+    "CameraMixin",
     "ChatAccessor",
     "ChatMixin",
     "ChatScreenMixin",
     "ContextualBarMixin",
+    "CrosshairMixin",
     "ExperienceLevelMixin",
     "GuiAccessor",
+    "HeldItemMixin",
+    "HotbarNumbersMixin",
     "OffhandMixin",
+    "OverlayMixin",
+    "ResourceReloadMixin",
+    "ScoreMixin",
+    "ScreenEffectMixin",
     "SubtitleAccessor",
     "SubtitleMixin",
     "ToastAccessor",
-    "ToastMixin"
+    "ToastMixin",
+    "WaterMixin"
   ],
   "injectors": {
     "defaultRequire": 1

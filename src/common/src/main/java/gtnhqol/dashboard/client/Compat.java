@@ -119,6 +119,11 @@ public final class Compat {
         //#endif
     }
 
+    /** Which frame of an animated texture to show now, at vanilla's usual one a tick. */
+    public static int animationFrame(int frames) {
+        return (int) (System.currentTimeMillis() / 50 % frames);
+    }
+
     public static String translate(String key, Object... args) {
         return I18n.get(key, args);
     }

@@ -8,6 +8,9 @@ import gtnhqol.dashboard.Dashboard;
  */
 public final class Icons {
 
+    public static final int PREVIEW = 0;
+    public static final int REMOVE = 6;
+    public static final int HELD = 7;
     public static final int HELP = 8;
 
     public static final int SMALL_TICK_BOX = 0;
@@ -15,6 +18,8 @@ public final class Icons {
     public static final int SMALL_LOCK = 2;
     public static final int SMALL_ATTACH = 3;
     public static final int SMALL_AVOID = 4;
+    public static final int SMALL_SECTION_FOLDED = 5;
+    public static final int SMALL_SECTION_OPEN = 6;
 
     public static final int SMALL_SIZE = 12;
     private static final int CELL_SIZE = 16;

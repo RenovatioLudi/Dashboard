@@ -113,6 +113,14 @@ public abstract class DashboardScreen extends Screen {
         //#endif
     }
 
+    protected boolean shift() {
+        //#if <=1.21.1
+        return Screen.hasShiftDown();
+        //#else
+        return minecraft.hasShiftDown();
+        //#endif
+    }
+
     protected void clickWidget(EditBox box) {
         //#if <=1.21.1
         box.setFocused(box.mouseClicked(clickX, clickY, clickButton));

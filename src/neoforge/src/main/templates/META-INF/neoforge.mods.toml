@@ -34,3 +34,6 @@ Move, resize and hide the parts of your HUD in an in-game editor. A port of GT N
 # Moves the parts of the HUD that have no event.
 [[mixins]]
 config="dashboard.mixins.json"
+
+[[mixins]]
+config="dashboard.neoforge.mixins.json"

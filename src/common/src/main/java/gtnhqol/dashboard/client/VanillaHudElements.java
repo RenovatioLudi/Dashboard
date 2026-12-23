@@ -1,5 +1,6 @@
 package gtnhqol.dashboard.client;
 
+import gtnhqol.dashboard.hud.DashboardConfig;
 import gtnhqol.dashboard.hud.HudBounds;
 import gtnhqol.dashboard.hud.HudElement;
 import gtnhqol.dashboard.hud.HudLayout;
@@ -349,7 +350,7 @@ public final class VanillaHudElements {
                     lines++;
                     String name = PlayerTeam.formatNameForTeam(scoreboard.getPlayersTeam(score.getOwner()),
                             Component.literal(score.getOwner())).getString();
-                    textWidth = Math.max(textWidth, Draw.font().width(name + ": §c" + score.getScore()));
+                    textWidth = Math.max(textWidth, rowWidth(name + ": §c" + score.getScore()));
                 }
             }
             lines = Math.min(lines, 15);
@@ -370,13 +371,19 @@ public final class VanillaHudElements {
             lines = SAMPLE_SCORES.length;
             textWidth = Draw.font().width(Compat.translate("dashboard.preview.scoreboard"));
             for (String line : SAMPLE_SCORES) {
-                textWidth = Math.max(textWidth, Draw.font().width(line));
+                textWidth = Math.max(textWidth, rowWidth(line));
             }
         }
         int lineHeight = Draw.font().lineHeight;
         int bottom = screenHeight / 2 + lines * lineHeight / 3;
         int height = (lines + 1) * lineHeight + 1;
         return new HudBounds(screenWidth - textWidth - 5, bottom - height, textWidth + 4, height);
+    }
+
+    /** A row as vanilla measures it, "Name: 12", or the name alone while the numbers are hidden. */
+    private static int rowWidth(String row) {
+        return Draw.font().width(
+                DashboardConfig.get().scoreboardNumbers ? row : row.substring(0, row.lastIndexOf(": ")));
     }
 
     private static void drawScoreboard(Draw draw, HudBounds box) {
@@ -393,7 +400,9 @@ public final class VanillaHudElements {
             int separator = line.lastIndexOf(": ");
             String score = line.substring(separator + 2);
             draw.text(line.substring(0, separator), textLeft, y, 0xFFFFFF, false);
-            draw.text(score, right - Draw.font().width(score), y, 0xFFFFFF, false);
+            if (DashboardConfig.get().scoreboardNumbers) {
+                draw.text(score, right - Draw.font().width(score), y, 0xFFFFFF, false);
+            }
             y += lineHeight;
         }
     }

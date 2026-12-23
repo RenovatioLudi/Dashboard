@@ -4,8 +4,9 @@ A port of [Dashboard](https://github.com/GTNewHorizons/Dashboard) from GT New Ho
 (Forge and Fabric) and 1.21.1, 26.1.2, 26.2, 26.3 and 26.4 (NeoForge and Fabric). It is client-side only, and not
 affiliated with the GTNH team.
 
-This version moves, resizes and hides the parts of Minecraft's own HUD. The original can also restyle them, add
-elements of its own, show custom text and move other mods' HUD. Those are not ported yet.
+This version moves, resizes and hides the parts of Minecraft's own HUD, and changes the crosshair, hotbar numbers,
+screen overlays, held items and scoreboard numbers. The original can also restyle the status bars, add elements of its
+own, show custom text and move other mods' HUD. Those are not ported yet.
 
 ## Using it
 
@@ -34,6 +35,15 @@ once **Avoid Overlap** is turned on there.
 
 You can change these keys in Controls, under **Dashboard Editor**. The **?** in the editor menu shows them with your
 own keys, and **D** hides the menu.
+
+The editor's **Customize** button opens the look settings:
+
+- **Crosshair:** the original's crosshair shapes, at 1x to 5x size.
+- **Hotbar:** numbers on the slots, showing the bound key or the slot number.
+- **Screen Overlays:** how strong the pumpkin, portal, fire, water, vignette and sleep overlays are, how high the fire
+  reaches, and how much the screen shakes and wobbles.
+- **Rendering:** items to hide when you hold them.
+- **Scoreboard:** show or hide the scores' numbers.
 
 There are three layouts. Bind **Next HUD Layout** to switch between them.
 
