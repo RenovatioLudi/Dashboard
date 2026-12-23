@@ -3,8 +3,10 @@ package gtnhqol.dashboard.mixin;
 import gtnhqol.dashboard.client.ChatImageControls;
 import gtnhqol.dashboard.client.Draw;
 import gtnhqol.dashboard.hud.HudLayout;
+import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.screens.ChatScreen;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -27,6 +29,10 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 @Mixin(ChatScreen.class)
 public abstract class ChatScreenMixin {
 
+    // The command suggestions are drawn over pictures, so they get the mouse first
+    @Shadow
+    CommandSuggestions commandSuggestions;
+
     @Inject(method = "removed", at = @At("HEAD"))
     private void dashboard$saveImageViews(CallbackInfo ci) {
         HudLayout.save();
@@ -36,7 +42,9 @@ public abstract class ChatScreenMixin {
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void dashboard$imageClick(double mouseX, double mouseY, int button,
             CallbackInfoReturnable<Boolean> cir) {
-        if (ChatImageControls.click(mouseX, mouseY, button)) {
+        if (ChatImageControls.isOverPicture(mouseX, mouseY)
+                && (commandSuggestions.mouseClicked(mouseX, mouseY, button)
+                        || ChatImageControls.click(mouseX, mouseY, button))) {
             cir.setReturnValue(true);
         }
     }
@@ -50,7 +58,9 @@ public abstract class ChatScreenMixin {
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void dashboard$imageClick(MouseButtonEvent event, boolean doubleClick,
             CallbackInfoReturnable<Boolean> cir) {
-        if (ChatImageControls.click(event.x(), event.y(), event.button())) {
+        if (ChatImageControls.isOverPicture(event.x(), event.y())
+                && (commandSuggestions.mouseClicked(event)
+                        || ChatImageControls.click(event.x(), event.y(), event.button()))) {
             cir.setReturnValue(true);
         }
     }
@@ -74,7 +84,9 @@ public abstract class ChatScreenMixin {
     @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
     private void dashboard$imageScroll(double mouseX, double mouseY, double amount,
             CallbackInfoReturnable<Boolean> cir) {
-        if (ChatImageControls.scroll(mouseX, mouseY, amount)) {
+        if (ChatImageControls.isOverPicture(mouseX, mouseY)
+                && (commandSuggestions.mouseScrolled(Math.max(-1, Math.min(amount, 1)))
+                        || ChatImageControls.scroll(mouseX, mouseY, amount))) {
             cir.setReturnValue(true);
         }
     }
@@ -83,7 +95,10 @@ public abstract class ChatScreenMixin {
     @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
     private void dashboard$imageScroll(double mouseX, double mouseY, double scrollX, double scrollY,
             CallbackInfoReturnable<Boolean> cir) {
-        if (ChatImageControls.scroll(mouseX, mouseY, scrollY != 0 ? scrollY : scrollX)) {
+        double amount = scrollY != 0 ? scrollY : scrollX;
+        if (ChatImageControls.isOverPicture(mouseX, mouseY)
+                && (commandSuggestions.mouseScrolled(Math.max(-1, Math.min(amount, 1)))
+                        || ChatImageControls.scroll(mouseX, mouseY, amount))) {
             cir.setReturnValue(true);
         }
     }

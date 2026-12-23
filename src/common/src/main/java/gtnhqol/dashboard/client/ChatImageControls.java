@@ -25,6 +25,10 @@ public final class ChatImageControls {
         return ImageElements.findShownImageAt((int) mouseX, (int) mouseY, Hud.screenWidth(), Hud.screenHeight());
     }
 
+    public static boolean isOverPicture(double mouseX, double mouseY) {
+        return imageAt(mouseX, mouseY) != null;
+    }
+
     /** True if a picture used the scroll, so chat should not. */
     public static boolean scroll(double mouseX, double mouseY, double amount) {
         HudElement image = imageAt(mouseX, mouseY);
