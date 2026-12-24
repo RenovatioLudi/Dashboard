@@ -133,7 +133,7 @@ public final class Compat {
         }
         int key = boundKey(held).getValue();
         return switch (Keys.modifierOf.apply(combo)) {
-            case "CONTROL" -> key == InputConstants.KEY_LCONTROL || key == InputConstants.KEY_RCONTROL;
+            case "CONTROL", "CONTROL_OR_COMMAND" -> key == InputConstants.KEY_LCONTROL || key == InputConstants.KEY_RCONTROL;
             case "SHIFT" -> key == InputConstants.KEY_LSHIFT || key == InputConstants.KEY_RSHIFT;
             case "ALT" -> key == InputConstants.KEY_LALT || key == InputConstants.KEY_RALT;
             default -> false;

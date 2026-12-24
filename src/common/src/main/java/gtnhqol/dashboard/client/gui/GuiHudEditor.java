@@ -443,10 +443,15 @@ public class GuiHudEditor extends DashboardScreen {
         lines.add(helpLine("reset", reset));
         String size = Compat.keyName(Keys.sizeModifier);
         lines.add(helpLine("resize", size));
-        lines.add(helpLine("reset_size", size, reset));
+        // Left out where the reset key is bound with that modifier, which then resets the position
+        if (!Compat.isModifierOf(Keys.sizeModifier, Keys.reset)) {
+            lines.add(helpLine("reset_size", size, reset));
+        }
         String opacity = Compat.keyName(Keys.opacityModifier);
         lines.add(helpLine("opacity", opacity));
-        lines.add(helpLine("reset_opacity", opacity, reset));
+        if (!Compat.isModifierOf(Keys.opacityModifier, Keys.reset)) {
+            lines.add(helpLine("reset_opacity", opacity, reset));
+        }
         lines.add(helpLine("lock", Compat.keyName(Keys.lock)));
         String attach = Compat.keyName(Keys.attach);
         lines.add(helpLine("attach", attach, attach));
