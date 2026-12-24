@@ -4,6 +4,8 @@ A port of [Dashboard](https://github.com/GTNewHorizons/Dashboard) from GT New Ho
 (Forge and Fabric) and 1.21.1, 26.1.2, 26.2, 26.3 and 26.4 (NeoForge and Fabric). It is client-side only, and not
 affiliated with the GTNH team.
 
+On 26.4, NeoForge 26.4.0.9-beta or newer is needed.
+
 This version moves, resizes and hides the parts of Minecraft's own HUD, changes how they look, and adds a few elements
 of its own, including your own text with live values. It can move, resize and hide other mods' HUD too.
 

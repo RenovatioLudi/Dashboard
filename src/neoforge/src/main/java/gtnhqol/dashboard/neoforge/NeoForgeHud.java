@@ -16,9 +16,17 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.Identifier;
 //#endif
 import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.ICancellableEvent;
+// NeoForge 26.4 calls its GUI layers HUD layers
+//#if <=26.3
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import static net.neoforged.neoforge.client.gui.VanillaGuiLayers.*;
+//#else
+import net.neoforged.neoforge.client.event.RenderHudEvent;
+import net.neoforged.neoforge.client.event.RenderHudLayerEvent;
+import static net.neoforged.neoforge.client.gui.VanillaHudLayers.*;
+//#endif
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
@@ -34,22 +42,22 @@ final class NeoForgeHud {
     //#endif
 
     static {
-        PARTS.put(VanillaGuiLayers.HOTBAR, "hotbar");
-        PARTS.put(VanillaGuiLayers.PLAYER_HEALTH, StackedRows.HEALTH);
-        PARTS.put(VanillaGuiLayers.ARMOR_LEVEL, StackedRows.ARMOR);
-        PARTS.put(VanillaGuiLayers.FOOD_LEVEL, StackedRows.FOOD);
-        PARTS.put(VanillaGuiLayers.VEHICLE_HEALTH, StackedRows.MOUNT_HEALTH);
-        PARTS.put(VanillaGuiLayers.AIR_LEVEL, StackedRows.AIR);
+        PARTS.put(HOTBAR, "hotbar");
+        PARTS.put(PLAYER_HEALTH, StackedRows.HEALTH);
+        PARTS.put(ARMOR_LEVEL, StackedRows.ARMOR);
+        PARTS.put(FOOD_LEVEL, StackedRows.FOOD);
+        PARTS.put(VEHICLE_HEALTH, StackedRows.MOUNT_HEALTH);
+        PARTS.put(AIR_LEVEL, StackedRows.AIR);
         //#if <=1.21.1
-        PARTS.put(VanillaGuiLayers.JUMP_METER, "jump_bar");
-        PARTS.put(VanillaGuiLayers.EXPERIENCE_BAR, "experience");
+        PARTS.put(JUMP_METER, "jump_bar");
+        PARTS.put(EXPERIENCE_BAR, "experience");
         //#endif
-        PARTS.put(VanillaGuiLayers.EXPERIENCE_LEVEL, "experience_level");
-        PARTS.put(VanillaGuiLayers.SELECTED_ITEM_NAME, "item_name");
-        PARTS.put(VanillaGuiLayers.EFFECTS, "status_effects");
-        PARTS.put(VanillaGuiLayers.SCOREBOARD_SIDEBAR, "scoreboard");
-        PARTS.put(VanillaGuiLayers.OVERLAY_MESSAGE, "action_bar");
-        PARTS.put(VanillaGuiLayers.TITLE, "title");
+        PARTS.put(EXPERIENCE_LEVEL, "experience_level");
+        PARTS.put(SELECTED_ITEM_NAME, "item_name");
+        PARTS.put(EFFECTS, "status_effects");
+        PARTS.put(SCOREBOARD_SIDEBAR, "scoreboard");
+        PARTS.put(OVERLAY_MESSAGE, "action_bar");
+        PARTS.put(TITLE, "title");
     }
 
     /** The stack's height before the row being drawn. */
@@ -59,22 +67,46 @@ final class NeoForgeHud {
     }
 
     static void register() {
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderGuiEvent.Pre e) -> {
-            Hud.frameStart();
-            OwnElements.renderBefore(new Draw(e.getGuiGraphics()));
-        });
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, NeoForgeHud::beforeOthers);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOW, true, RenderGuiLayerEvent.Pre.class,
-                NeoForgeHud::afterOthers);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, NeoForgeHud::before);
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, NeoForgeHud::afterPart);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, NeoForgeHud::after);
-        NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post e) -> {
-            Draw draw = new Draw(e.getGuiGraphics());
-            ModHud.closeAll(draw);
-            Hud.closeAll(draw);
-            OwnElements.renderAfter(draw);
-        });
+        //#if <=26.3
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderGuiEvent.Pre e) ->
+                frameStart(new Draw(e.getGuiGraphics())));
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderGuiLayerEvent.Pre e) ->
+                beforeOthers(e.getName(), new Draw(e.getGuiGraphics())));
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOW, true, RenderGuiLayerEvent.Pre.class, e ->
+                afterOthers(e.getName(), new Draw(e.getGuiGraphics()), e));
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (RenderGuiLayerEvent.Pre e) ->
+                before(e.getName(), new Draw(e.getGuiGraphics()), e));
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderGuiLayerEvent.Post e) ->
+                afterPart(e.getName(), new Draw(e.getGuiGraphics())));
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (RenderGuiLayerEvent.Post e) ->
+                after(e.getName(), new Draw(e.getGuiGraphics())));
+        NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post e) -> frameEnd(new Draw(e.getGuiGraphics())));
+        //#else
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderHudEvent.Pre e) ->
+                frameStart(new Draw(e.getGuiGraphics())));
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderHudLayerEvent.Pre e) ->
+                beforeOthers(e.getName(), new Draw(e.getGuiGraphics())));
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOW, true, RenderHudLayerEvent.Pre.class, e ->
+                afterOthers(e.getName(), new Draw(e.getGuiGraphics()), e));
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (RenderHudLayerEvent.Pre e) ->
+                before(e.getName(), new Draw(e.getGuiGraphics()), e));
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderHudLayerEvent.Post e) ->
+                afterPart(e.getName(), new Draw(e.getGuiGraphics())));
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (RenderHudLayerEvent.Post e) ->
+                after(e.getName(), new Draw(e.getGuiGraphics())));
+        NeoForge.EVENT_BUS.addListener((RenderHudEvent.Post e) -> frameEnd(new Draw(e.getGuiGraphics())));
+        //#endif
+    }
+
+    private static void frameStart(Draw draw) {
+        Hud.frameStart();
+        OwnElements.renderBefore(draw);
+    }
+
+    private static void frameEnd(Draw draw) {
+        ModHud.closeAll(draw);
+        Hud.closeAll(draw);
+        OwnElements.renderAfter(draw);
     }
 
     // Other mods may draw around a part while its Pre event runs, or draw their own in its place and cancel it. These
@@ -83,25 +115,32 @@ final class NeoForgeHud {
     private static boolean movingOthers;
     private static int heightAtPre;
 
-    private static void beforeOthers(RenderGuiLayerEvent.Pre e) {
-        String part = PARTS.get(e.getName());
+    //#if <=1.21.1
+    private static void beforeOthers(ResourceLocation name, Draw draw) {
+    //#else
+    private static void beforeOthers(Identifier name, Draw draw) {
+    //#endif
+        String part = PARTS.get(name);
         movingOthers = part != null;
         if (movingOthers) {
             heightAtPre = measures(part) ? height(part) : 0;
             // Also for a replacement that sends the Post event itself
             heightBefore = heightAtPre;
-            Hud.follow(new Draw(e.getGuiGraphics()), part);
+            Hud.follow(draw, part);
         }
     }
 
-    private static void afterOthers(RenderGuiLayerEvent.Pre e) {
+    //#if <=1.21.1
+    private static void afterOthers(ResourceLocation name, Draw draw, ICancellableEvent e) {
+    //#else
+    private static void afterOthers(Identifier name, Draw draw, ICancellableEvent e) {
+    //#endif
         if (!movingOthers) {
             return;
         }
         movingOthers = false;
-        Draw draw = new Draw(e.getGuiGraphics());
         Hud.unfollow(draw);
-        String part = PARTS.get(e.getName());
+        String part = PARTS.get(name);
         if (!e.isCanceled()) {
             return;
         }
@@ -116,10 +155,14 @@ final class NeoForgeHud {
     }
 
     /** The rows end last, so that what other mods draw on top of them moves too. The rest end first. */
-    private static void afterPart(RenderGuiLayerEvent.Post e) {
-        String part = PARTS.get(e.getName());
+    //#if <=1.21.1
+    private static void afterPart(ResourceLocation name, Draw draw) {
+    //#else
+    private static void afterPart(Identifier name, Draw draw) {
+    //#endif
+        String part = PARTS.get(name);
         if (part != null && !StackedRows.isRow(part)) {
-            Hud.end(new Draw(e.getGuiGraphics()), part);
+            Hud.end(draw, part);
         }
     }
 
@@ -165,14 +208,18 @@ final class NeoForgeHud {
         return !namespace.equals("minecraft") && !namespace.equals("neoforge") && !namespace.equals("dashboard");
     }
 
-    private static void before(RenderGuiLayerEvent.Pre e) {
-        String part = PARTS.get(e.getName());
+    //#if <=1.21.1
+    private static void before(ResourceLocation name, Draw draw, ICancellableEvent e) {
+    //#else
+    private static void before(Identifier name, Draw draw, ICancellableEvent e) {
+    //#endif
+        String part = PARTS.get(name);
         if (part == null) {
-            String under = ModHud.partUnder(e.getName().toString());
+            String under = ModHud.partUnder(name.toString());
             if (under != null) {
-                Hud.follow(new Draw(e.getGuiGraphics()), under);
-            } else if (isOtherMods(e.getName().getNamespace())) {
-                ModHud.begin(new Draw(e.getGuiGraphics()), e.getName().toString(), e.getName().getNamespace());
+                Hud.follow(draw, under);
+            } else if (isOtherMods(name.getNamespace())) {
+                ModHud.begin(draw, name.toString(), name.getNamespace());
             }
             return;
         }
@@ -182,7 +229,6 @@ final class NeoForgeHud {
         } else if (part.equals("item_name") || part.equals("action_bar")) {
             StackedRows.setTallest(Math.max(height(StackedRows.HEALTH), height(StackedRows.FOOD)));
         }
-        Draw draw = new Draw(e.getGuiGraphics());
         // The hotbar holds the off hand, which may show while the hotbar is hidden, and other mods draw after it and
         // the XP bar
         if (part.equals("hotbar") || part.equals("experience")) {
@@ -192,13 +238,17 @@ final class NeoForgeHud {
         }
     }
 
-    private static void after(RenderGuiLayerEvent.Post e) {
-        String part = PARTS.get(e.getName());
+    //#if <=1.21.1
+    private static void after(ResourceLocation name, Draw draw) {
+    //#else
+    private static void after(Identifier name, Draw draw) {
+    //#endif
+        String part = PARTS.get(name);
         if (part == null) {
-            if (ModHud.partUnder(e.getName().toString()) != null) {
-                Hud.unfollow(new Draw(e.getGuiGraphics()));
-            } else if (isOtherMods(e.getName().getNamespace())) {
-                ModHud.end(new Draw(e.getGuiGraphics()));
+            if (ModHud.partUnder(name.toString()) != null) {
+                Hud.unfollow(draw);
+            } else if (isOtherMods(name.getNamespace())) {
+                ModHud.end(draw);
             }
             return;
         }
@@ -213,6 +263,6 @@ final class NeoForgeHud {
             }
             StackedRows.after(part, height(part));
         }
-        Hud.end(new Draw(e.getGuiGraphics()), part);
+        Hud.end(draw, part);
     }
 }
