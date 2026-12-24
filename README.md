@@ -91,6 +91,7 @@ Settings are saved in `config/dashboard/`.
 
 ## Building
 
+You need Python 3, bash, git and JDKs 17, 21 and 25; Gradle downloads everything else it needs.
 `tools/build.sh all` builds every version, and `tools/build.sh 26.2` builds one. The jars land in `dist/dev/`.
 
 ## Credits
