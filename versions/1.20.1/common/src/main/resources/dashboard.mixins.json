@@ -18,8 +18,11 @@
     "GuiAccessor",
     "HeldItemMixin",
     "HotbarNumbersMixin",
+    "JadeMixin",
+    "JourneyMapMixin",
     "ModHudMixin",
     "ModHudModelMixin",
+    "ModHudPictureMixin",
     "ModHudTextMixin",
     "MouseHandlerAccessor",
     "OffhandMixin",
@@ -32,7 +35,8 @@
     "SubtitleMixin",
     "ToastAccessor",
     "ToastMixin",
-    "WaterMixin"
+    "WaterMixin",
+    "XaeroMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -88,7 +88,10 @@ final class FabricModHud {
         HudRenderCallback result = listener;
         if (modId != null) {
             // Named after the listener's class, so that saved moves stay with it when the mod adds or drops hooks
-            String base = modId + ":" + snakeName(listener.getClass());
+            // Jade's has a name that says nothing, and JadeMixin's id for it is the better one
+            String listenerName = snakeName(listener.getClass());
+            String base = modId + ":"
+                    + (modId.equals("jade") && listenerName.equals("client_proxy") ? "block_info" : listenerName);
             int number = HOOKS.merge(base, 1, Integer::sum);
             String id = number == 1 ? base : base + "_" + number;
             result = (graphics, delta) -> {

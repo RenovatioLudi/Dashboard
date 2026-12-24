@@ -21,6 +21,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 //#else
 import net.minecraft.client.gui.navigation.ScreenRectangle;
+import org.joml.Matrix3x2f;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.client.renderer.state.gui.GuiItemRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
@@ -30,7 +31,8 @@ import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
 
 /** Reports what another mod's part of the HUD draws, so it can have a box in the editor. */
 //#if <=1.21.1
-@Mixin(GuiGraphics.class)
+// Before ImmediatelyFast and Sodium Extra, which take some draws over and end the method
+@Mixin(value = GuiGraphics.class, priority = 500)
 public abstract class ModHudMixin {
 
     @Shadow
@@ -44,7 +46,8 @@ public abstract class ModHudMixin {
 
     @Inject(method = "fill(Lnet/minecraft/client/renderer/RenderType;IIIIII)V", at = @At("HEAD"))
     private void dashboard$fill(RenderType type, int x0, int y0, int x1, int y1, int z, int color, CallbackInfo ci) {
-        if (ModHud.isDrawing()) {
+        // Xaero's minimap clears depth over an area much larger than itself, which shows nothing
+        if (ModHud.isDrawing() && !type.toString().contains("depth_clear")) {
             dashboard$drawn(x0, y0, x1, y1);
         }
     }
@@ -143,6 +146,15 @@ public abstract class ModHudMixin {
         // Only the models ModHudModelMixin moved: measuring one that stays put would send the box away
         if (ModHud.takeMovedModel()) {
             dashboard$drawn(state.bounds());
+        } else if (!state.getClass().getName().startsWith("net.minecraft.")) {
+            if (new Matrix3x2f(state.pose()).equals(new Matrix3x2f())) {
+                // A mod's own kind of picture that ignores the GUI's pose: ModHudPictureMixin moves it when the
+                // game places it
+                ModHud.picture(state, state.x0(), state.y0(), state.x1(), state.y1());
+            } else {
+                // It took the pose with it, so it has moved already
+                dashboard$drawn(state.bounds());
+            }
         }
     }
 

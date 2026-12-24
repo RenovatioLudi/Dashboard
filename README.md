@@ -74,10 +74,11 @@ There are three layouts. Bind **Next HUD Layout** to switch between them.
 ### Other mods' HUD
 
 A HUD part that another mod registers with NeoForge, Forge or Fabric gets its own box in the editor once it has drawn
-something, and keeps it in later sessions. Tick the mod under **Mods** in the editor menu to see its boxes.
+something, and keeps it in later sessions. Tick the mod under **Mods** in the editor menu to see its boxes. Jade's
+tooltip and the minimaps of Xaero's Minimap and JourneyMap get a box too, although they draw in their own way.
 
 - On 1.20.1 and 1.21.1 Fabric there is one box per draw hook, so things a mod draws from the same hook move together.
-- A mod that draws its HUD without registering it with the loader can't be moved.
+- Any other mod that draws its HUD without registering it with the loader can't be moved.
 - On 1.20.1 and 1.21.1, a part made only of hand-built vertices gets no box.
 - Anything that covers almost the whole screen stays where it is.
 - What a mod draws around a vanilla part while the loader draws that part moves with it, and AppleSkin's overlays go

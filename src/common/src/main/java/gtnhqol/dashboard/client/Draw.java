@@ -182,6 +182,17 @@ public final class Draw implements Canvas {
         //#endif
     }
 
+    /** Whether the pose neither moves nor resizes anything across the screen. */
+    public boolean isPoseReset() {
+        //#if <=1.21.1
+        var pose = g.pose().last().pose();
+        return pose.m00() == 1 && pose.m11() == 1 && pose.m30() == 0 && pose.m31() == 0;
+        //#else
+        var pose = g.pose();
+        return pose.m00() == 1 && pose.m11() == 1 && pose.m20() == 0 && pose.m21() == 0;
+        //#endif
+    }
+
     /** Pushes the matrix and applies the element's move. Always pair with pop. */
     public void push(HudRegistry.Transform transform) {
         push();
