@@ -99,7 +99,10 @@ public final class Compat {
     }
 
     private static InputConstants.Key boundKey(KeyMapping mapping) {
-        return InputConstants.getKey(mapping.saveString());
+        String saved = mapping.saveString();
+        // NeoForge 26.4 puts the modifier after a colon, as in "key.keyboard.r:CONTROL"
+        int modifier = saved.indexOf(':');
+        return InputConstants.getKey(modifier < 0 ? saved : saved.substring(0, modifier));
     }
 
     /** Reads the key itself, since key mappings do not update while a screen is open. */
