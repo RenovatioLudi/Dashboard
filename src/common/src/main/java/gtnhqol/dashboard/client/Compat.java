@@ -123,6 +123,23 @@ public final class Compat {
         //#endif
     }
 
+    /**
+     * Whether the held key is the modifier the other key is bound with, as Ctrl in a Reset bound to Ctrl+R. It then
+     * belongs to that key, and does not count as held by itself.
+     */
+    public static boolean isModifierOf(KeyMapping held, KeyMapping combo) {
+        if (held.isUnbound()) {
+            return false;
+        }
+        int key = boundKey(held).getValue();
+        return switch (Keys.modifierOf.apply(combo)) {
+            case "CONTROL" -> key == InputConstants.KEY_LCONTROL || key == InputConstants.KEY_RCONTROL;
+            case "SHIFT" -> key == InputConstants.KEY_LSHIFT || key == InputConstants.KEY_RSHIFT;
+            case "ALT" -> key == InputConstants.KEY_LALT || key == InputConstants.KEY_RALT;
+            default -> false;
+        };
+    }
+
     /** Which frame of an animated texture to show now, at vanilla's usual one a tick. */
     public static int animationFrame(int frames) {
         return (int) (System.currentTimeMillis() / 50 % frames);

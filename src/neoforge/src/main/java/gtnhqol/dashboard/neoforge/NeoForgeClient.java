@@ -43,6 +43,7 @@ public final class NeoForgeClient {
             e.registerCategory(EDITOR_CATEGORY);
             //#endif
             Keys.create(NeoForgeClient::key).forEach(e::register);
+            Keys.modifierOf = mapping -> mapping.getKeyModifier().name();
         });
         modBus.addListener((FMLClientSetupEvent e) -> e.enqueueWork(() ->
                 Dashboard.onClientStarted(id -> ModList.get().getModContainerById(id)

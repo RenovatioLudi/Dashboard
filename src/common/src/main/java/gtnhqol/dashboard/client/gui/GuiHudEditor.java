@@ -1128,9 +1128,10 @@ public class GuiHudEditor extends DashboardScreen {
                 Compat.playClick();
             } else if (!HudLayout.isLocked(element)) {
                 // The size, the see-through background, or without a modifier key the position
-                if (Compat.isHeld(Keys.sizeModifier)) {
+                if (Compat.isHeld(Keys.sizeModifier) && !Compat.isModifierOf(Keys.sizeModifier, Keys.reset)) {
                     HudLayout.resetSizeStep(element);
-                } else if (Compat.isHeld(Keys.opacityModifier)) {
+                } else if (Compat.isHeld(Keys.opacityModifier)
+                        && !Compat.isModifierOf(Keys.opacityModifier, Keys.reset)) {
                     if (!ElementOpacity.isAllowed(element)) {
                         return true;
                     }

@@ -3,6 +3,7 @@ package gtnhqol.dashboard.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import net.minecraft.client.KeyMapping;
 
 /** The keys of the 1.7.10 mod, with the same defaults. */
@@ -28,6 +29,9 @@ public final class Keys {
     public static KeyMapping freeMoveModifier;
     public static KeyMapping opacityModifier;
     public static KeyMapping toggleImages;
+
+    /** The modifier a key is bound with: NONE, CONTROL, SHIFT or ALT. Only (Neo)Forge can bind one. */
+    public static Function<KeyMapping, String> modifierOf = mapping -> "NONE";
 
     private static final List<KeyMapping> ALL = new ArrayList<>();
 

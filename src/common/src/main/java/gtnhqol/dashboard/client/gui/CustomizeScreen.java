@@ -939,6 +939,16 @@ public final class CustomizeScreen extends DashboardScreen {
         return height - LIST_BOTTOM_MARGIN;
     }
 
+    /** The room for lines, which start 4 pixels down. */
+    private int listView() {
+        return listBottom() - LIST_TOP - 4;
+    }
+
+    /** Centered while everything fits, like the old list. */
+    private int firstLineY() {
+        return LIST_TOP + 4 + Math.max(0, listView() - listLines.size() * LINE_HEIGHT) / 2 - scrollbar.getFirst();
+    }
+
     private boolean isOverList(int mouseY) {
         return mouseY >= LIST_TOP && mouseY < listBottom();
     }
@@ -960,12 +970,12 @@ public final class CustomizeScreen extends DashboardScreen {
 
         int bottom = listBottom();
         scrollbar.place(width - SCROLLBAR_X, LIST_TOP, bottom - LIST_TOP, listLines.size() * LINE_HEIGHT,
-                bottom - LIST_TOP);
+                listView());
         boolean over = isOverList(mouseY);
         // Out of reach while off the list, so nothing lights up under the strips
         int listMouseY = over ? mouseY : -1000;
         draw.clip(0, LIST_TOP, width, bottom - LIST_TOP);
-        int y = LIST_TOP + 4 - scrollbar.getFirst();
+        int y = firstLineY();
         for (Line line : listLines) {
             if (y + LINE_HEIGHT > LIST_TOP && y < bottom) {
                 line.draw(draw, y, mouseX, listMouseY);
@@ -1046,7 +1056,7 @@ public final class CustomizeScreen extends DashboardScreen {
             scrollbarDragged = true;
             return;
         }
-        int y = LIST_TOP + 4 - scrollbar.getFirst();
+        int y = firstLineY();
         for (Line line : listLines) {
             if (mouseY >= y && mouseY < y + LINE_HEIGHT) {
                 line.click(y, mouseX, mouseY);

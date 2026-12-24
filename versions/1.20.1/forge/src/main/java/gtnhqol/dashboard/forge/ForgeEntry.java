@@ -34,6 +34,7 @@ public final class ForgeEntry {
     private static final class Client {
         static void init(IEventBus modBus) {
             modBus.addListener((RegisterKeyMappingsEvent e) -> Keys.create(Client::key).forEach(e::register));
+            Keys.modifierOf = mapping -> mapping.getKeyModifier().name();
             modBus.addListener((FMLClientSetupEvent e) -> e.enqueueWork(() ->
                     Dashboard.onClientStarted(id -> ModList.get().getModContainerById(id)
                             .map(mod -> mod.getModInfo().getDisplayName()).orElse(id), ModList.get()::isLoaded)));
