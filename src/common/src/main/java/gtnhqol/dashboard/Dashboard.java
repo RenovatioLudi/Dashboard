@@ -41,6 +41,7 @@ public final class Dashboard {
         HudEnv.modName = modName;
         HudEnv.themeAvailable = BarThemes::isAvailable;
         VanillaHudElements.register();
+        InfoTextElements.setAppleSkin(installed.test("appleskin"));
         ModHud.restore(installed);
     }
 

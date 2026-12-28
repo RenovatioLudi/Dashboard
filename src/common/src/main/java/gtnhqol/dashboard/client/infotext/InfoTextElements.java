@@ -43,6 +43,11 @@ public final class InfoTextElements {
     private InfoTextElements() {
     }
 
+    /** Set when AppleSkin is installed, which lets {exhaustion} be read. */
+    public static void setAppleSkin(boolean installed) {
+        VanillaInfoTags.appleSkin = installed;
+    }
+
     /** Once all mods have added their effects. */
     public static void register() {
         InfoTags.tick = Compat::guiTicks;
@@ -51,6 +56,7 @@ public final class InfoTextElements {
         InfoTextLine.icons = InfoTextIcons::find;
         VanillaInfoTags.register();
         PotionInfoTags.register();
+        NearbyPlayerInfoTags.register();
         HudRegistry.addLayoutListener(InfoTextElements::refresh);
         refresh();
     }

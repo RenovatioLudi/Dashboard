@@ -18,10 +18,11 @@ final class InfoTextTagsBox extends InfoTextListBox<InfoTextTagsBox.TagEntry> {
 
     private static final int ENTRY_PADDING = 3;
     private static final int ENTRY_GAP = 3;
-    private static final String[] FORMATS = { "round", "floor", "decimals=1", "short", "separators", "percent",
-            "time" };
-    private static final String[] ICONS = { "held", "helmet", "chestplate", "leggings", "boots", "hotbar_1", "clock",
-            "effects", "effect:speed" };
+    private static final String[] FORMATS = { "round", "floor", "decimals=1", "short", "separators", "percent", "time",
+            "roman" };
+    private static final String[] TEXT_FORMATS = { "lowercase", "uppercase", "capitalize" };
+    private static final String[] ICONS = { "held", "look_block", "helmet", "chestplate", "leggings", "boots",
+            "hotbar_1", "clock", "effects", "effect_1", "effect:speed", "ping", "texture:textures/item/apple.png" };
     /** The codes the 1.7.10 mod gets from its font renderer: the tag, its tooltip's name and its kind. */
     private static final String[][] EXTRA_COLORS = { { "#FF8800", "hex", "extra_color" },
             { "gradient #FF0000 #00FF00", "gradient", "extra_color" }, { "rainbow", "rainbow", "extra_color" },
@@ -37,7 +38,7 @@ final class InfoTextTagsBox extends InfoTextListBox<InfoTextTagsBox.TagEntry> {
 
     /**
      * Each group under its heading, its entries filling each row and wrapping to the next one when out of room. The
-     * colors, icons and number formats come last.
+     * colors, icons and formats come last.
      */
     @Override
     void buildRows() {
@@ -61,13 +62,18 @@ final class InfoTextTagsBox extends InfoTextListBox<InfoTextTagsBox.TagEntry> {
         groups.put("colors", colors);
         List<TagEntry> icons = new ArrayList<>();
         for (String icon : ICONS) {
-            icons.add(new TagEntry("{icon:" + icon + "}", "dashboard.info_text.icon." + icon, null));
+            String kind = icon.contains(":") ? icon.substring(0, icon.indexOf(':')) : icon;
+            icons.add(new TagEntry("{icon:" + icon + "}", "dashboard.info_text.icon." + kind, null));
         }
         groups.put("icons", icons);
         List<TagEntry> formats = new ArrayList<>();
         for (String format : FORMATS) {
-            formats.add(new TagEntry("|" + format, "dashboard.info_text.format." + format.split("=")[0], null));
+            formats.add(new TagEntry("|" + format, "dashboard.info_text.format." + format.split("=")[0], "number"));
         }
+        for (String format : TEXT_FORMATS) {
+            formats.add(new TagEntry("|" + format, "dashboard.info_text.format." + format, "text"));
+        }
+        formats.add(new TagEntry("|copy", "dashboard.info_text.format.copy", "copy"));
         groups.put("formats", formats);
         String query = getQuery();
         int left = bounds.x + PADDING;
