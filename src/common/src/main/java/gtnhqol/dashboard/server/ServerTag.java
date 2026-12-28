@@ -9,7 +9,6 @@ import java.util.Objects;
 import java.util.function.Function;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -22,23 +21,23 @@ import net.minecraft.world.level.saveddata.WeatherData;
 /** A value only the server knows. Both sides list the same ones, so the client can ask for them by name. */
 public enum ServerTag {
 
-    TPS("tps", "server", 0.1, Access.DEBUG, false, player -> getTps(getServerTickTimes(player))),
-    MSPT("mspt", "server", 0.1, Access.DEBUG, false, player -> getMspt(getServerTickTimes(player))),
+    TPS("tps", "server", 0.1, Access.DEBUG, false, level -> getTps(level, getServerTickTimes(level))),
+    MSPT("mspt", "server", 0.1, Access.DEBUG, false, level -> getMspt(getServerTickTimes(level))),
     DIMENSION_TPS("dimension_tps", "server", 0.1, Access.DEBUG, false,
-            player -> getTps(((TickTimed) getLevel(player)).dashboard$getTickTimes())),
+            level -> getTps(level, ((TickTimed) level).dashboard$getTickTimes())),
     DIMENSION_MSPT("dimension_mspt", "server", 0.1, Access.DEBUG, false,
-            player -> getMspt(((TickTimed) getLevel(player)).dashboard$getTickTimes())),
+            level -> getMspt(((TickTimed) level).dashboard$getTickTimes())),
     SERVER_CHUNKS("server_chunks", "server", 1, Access.DEBUG, false,
-            player -> countChunks(getLevel(player))),
-    SERVER_ENTITIES("server_entities", "server", 1, Access.DEBUG, false, player -> countEntities(getLevel(player))),
+            level -> countChunks(level)),
+    SERVER_ENTITIES("server_entities", "server", 1, Access.DEBUG, false, level -> countEntities(level)),
     SERVER_TILE_ENTITIES("server_tile_entities", "server", 1, Access.DEBUG, false,
-            player -> countBlockEntities(getLevel(player))),
-    SERVER_MEMORY_USED("server_memory_used", "server", 1, Access.DEBUG, false, player -> getMemoryUsed()),
-    SERVER_MEMORY_MAX("server_memory_max", "server", 1, Access.DEBUG, false, player -> getMemoryMax()),
-    SERVER_UPTIME("server_uptime", "server", 1, Access.DEBUG, false, player -> getUptime()),
-    SEED("seed", "world", 0, Access.SEED, false, player -> Long.toString(getLevel(player).getSeed())),
-    RAIN_TIME("rain_time", "world", 20, Access.ANYONE, true, player -> getEndTick(getLevel(player), false)),
-    THUNDER_TIME("thunder_time", "world", 20, Access.ANYONE, true, player -> getEndTick(getLevel(player), true));
+            level -> countBlockEntities(level)),
+    SERVER_MEMORY_USED("server_memory_used", "server", 1, Access.DEBUG, false, level -> getMemoryUsed()),
+    SERVER_MEMORY_MAX("server_memory_max", "server", 1, Access.DEBUG, false, level -> getMemoryMax()),
+    SERVER_UPTIME("server_uptime", "server", 1, Access.DEBUG, false, level -> getUptime()),
+    SEED("seed", "world", 0, Access.SEED, false, level -> Long.toString(level.getSeed())),
+    RAIN_TIME("rain_time", "world", 20, Access.ANYONE, true, level -> getEndTick(level, false)),
+    THUNDER_TIME("thunder_time", "world", 20, Access.ANYONE, true, level -> getEndTick(level, true));
 
     /** Who may get a tag. The server config decides for debug tags and the seed. */
     enum Access {
@@ -65,10 +64,10 @@ public enum ServerTag {
     private final double minChange;
     private final Access access;
     private final boolean countdown;
-    private final Function<ServerPlayer, Object> value;
+    private final Function<ServerLevel, Object> value;
 
     ServerTag(String name, String group, double minChange, Access access, boolean countdown,
-            Function<ServerPlayer, Object> value) {
+            Function<ServerLevel, Object> value) {
         this.name = name;
         this.group = group;
         this.minChange = minChange;
@@ -99,9 +98,9 @@ public enum ServerTag {
     }
 
     /** Null when it fails, so one broken tag only shows {?}. */
-    Object read(ServerPlayer player) {
+    Object read(ServerLevel level) {
         try {
-            return value.apply(player);
+            return value.apply(level);
         } catch (RuntimeException e) {
             return null;
         }
@@ -125,22 +124,23 @@ public enum ServerTag {
         startedAt = System.currentTimeMillis();
     }
 
-    private static ServerLevel getLevel(ServerPlayer player) {
-        return (ServerLevel) player.level();
-    }
-
-    private static long[] getServerTickTimes(ServerPlayer player) {
+    private static long[] getServerTickTimes(ServerLevel level) {
         //#if 1.20.1
-        return getLevel(player).getServer().tickTimes;
+        return level.getServer().tickTimes;
         //#else
-        return getLevel(player).getServer().getTickTimesNanos();
+        return level.getServer().getTickTimesNanos();
         //#endif
     }
 
-    /** From the time the last ticks took, in nanoseconds. */
-    private static double getTps(long[] tickTimes) {
+    /** From the time the last ticks took, in nanoseconds. No more than the server aims for, set with /tick rate. */
+    private static double getTps(ServerLevel level, long[] tickTimes) {
+        //#if 1.20.1
+        double most = MAX_TPS;
+        //#else
+        double most = Math.min(MAX_TPS, level.getServer().tickRateManager().tickrate());
+        //#endif
         double millis = getAverageMillis(tickTimes);
-        return roundToHundredths(millis > 0 ? Math.min(MAX_TPS, 1000 / millis) : MAX_TPS);
+        return roundToHundredths(millis > 0 ? Math.min(most, 1000 / millis) : most);
     }
 
     private static double getMspt(long[] tickTimes) {

@@ -127,7 +127,6 @@ final class ServerInfoTags {
             }
         }
         needed = names;
-        VALUES.keySet().retainAll(needed);
     }
 
     /** Only the code inside { }, so plain words never count as tag names. */
@@ -153,8 +152,16 @@ final class ServerInfoTags {
         }
         if (current != null && !needed.equals(sent) && DashboardNetwork.serverListens.getAsBoolean()) {
             sent = needed;
+            // Only now: a layout loaded and left again, as an import does, must keep what was already sent
+            VALUES.keySet().retainAll(sent);
             DashboardNetwork.sendToServer.accept(new DashboardNetwork.Subscribe(List.copyOf(needed)));
         }
+    }
+
+    /** A new server, also when a proxy moved you there over the same connection: ask and fill in again. */
+    static void reset() {
+        sent = Set.of();
+        VALUES.clear();
     }
 
     private static void receive(Map<String, Object> values) {

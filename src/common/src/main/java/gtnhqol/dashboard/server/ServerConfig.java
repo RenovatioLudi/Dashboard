@@ -37,7 +37,10 @@ public final class ServerConfig {
         return instance;
     }
 
-    /** Reads the file again, writing it with the defaults when there is none, so it can be found and edited. */
+    /**
+     * Reads the file again, writing it with the defaults when there is none, so it can be found and edited. A file that
+     * can not be read is left alone and nothing is sent, so a typo never gives away what it kept back.
+     */
     public static void reload() {
         File file = file();
         if (file.isFile()) {
@@ -48,8 +51,11 @@ public final class ServerConfig {
                     return;
                 }
             } catch (Exception e) {
-                LoggerFactory.getLogger("dashboard").error("Failed to load {}, using defaults", file, e);
+                LoggerFactory.getLogger("dashboard").error("Failed to load {}, sending no server values", file, e);
                 SettingsFiles.keepCopy(file);
+                instance = new ServerConfig();
+                instance.serverTags = false;
+                return;
             }
         }
         instance = new ServerConfig();

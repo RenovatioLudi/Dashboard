@@ -46,7 +46,7 @@ final class NearbyPlayerInfoTags {
     }
 
     /**
-     * The players your game has loaded, about as far as you can see, closest first. Sneaking players are left out, like
+     * The players your game has loaded, about as far as you can see, closest first. Sneaking players and spectators are left out, like
      * their name tags. Found once per tick for all the tags.
      */
     private static List<Player> getNearby(LocalPlayer player) {
@@ -56,7 +56,7 @@ final class NearbyPlayerInfoTags {
         }
         List<Player> found = new ArrayList<>();
         for (Player other : Minecraft.getInstance().level.players()) {
-            if (other != player && !other.isShiftKeyDown()) {
+            if (other != player && !other.isShiftKeyDown() && !other.isSpectator()) {
                 found.add(other);
             }
         }

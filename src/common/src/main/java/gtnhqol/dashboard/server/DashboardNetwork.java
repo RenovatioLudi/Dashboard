@@ -23,6 +23,8 @@ import net.minecraft.server.level.ServerPlayer;
 /**
  * The two messages behind the tags only the server knows: the client asks for the ones it shows, and the server sends
  * their values. Both are optional, so the mod works without the other side having it. The loaders fill in the sending.
+ * Versions with the mod on one side and another on the other must keep working, so new tags are fine, but a changed
+ * message needs a new channel name.
  */
 public final class DashboardNetwork {
 

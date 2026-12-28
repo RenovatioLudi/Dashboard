@@ -2,9 +2,11 @@ package gtnhqol.dashboard.mixin;
 
 import gtnhqol.dashboard.client.PickupFeed;
 import gtnhqol.dashboard.client.StatusEffects;
+import gtnhqol.dashboard.client.infotext.InfoTextElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.protocol.game.ClientboundLoginPacket;
 import net.minecraft.network.protocol.game.ClientboundTakeItemEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -21,6 +23,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(ClientPacketListener.class)
 public abstract class PacketMixin {
+
+    /** Sent on joining, also by the next server behind a proxy. Only reached on the game's thread. */
+    @Inject(method = "handleLogin", at = @At("TAIL"))
+    private void dashboard$login(ClientboundLoginPacket packet, CallbackInfo ci) {
+        InfoTextElements.onLogin();
+    }
 
     /** At the start, before the item is removed from the world. */
     @Inject(method = "handleTakeItemEntity", at = @At("HEAD"))

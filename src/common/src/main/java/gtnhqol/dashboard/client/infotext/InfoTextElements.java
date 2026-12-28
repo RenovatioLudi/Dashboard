@@ -59,9 +59,9 @@ public final class InfoTextElements {
         InfoTextLine.icons = InfoTextIcons::find;
         IgiConverter.translate = Compat::translate;
         VanillaInfoTags.register();
-        PotionInfoTags.register();
         NearbyPlayerInfoTags.register();
         ServerInfoTags.register();
+        PotionInfoTags.register();
         HudRegistry.addLayoutListener(InfoTextElements::refresh);
         refresh();
     }
@@ -81,6 +81,11 @@ public final class InfoTextElements {
             }
         }
         ServerInfoTags.updateNeeded(shownLines);
+    }
+
+    /** The server let you into a world. */
+    public static void onLogin() {
+        ServerInfoTags.reset();
     }
 
     /** Every client tick. */

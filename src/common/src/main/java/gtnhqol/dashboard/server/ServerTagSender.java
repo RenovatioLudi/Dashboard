@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 //#if >=26.1.2
 import net.minecraft.server.permissions.Permissions;
@@ -63,6 +64,8 @@ public final class ServerTagSender {
         if (SUBSCRIPTIONS.isEmpty() || ++ticks % SEND_EVERY_TICKS != 0) {
             return;
         }
+        // Each value is worked out once a round, however many players ask for it
+        Map<ServerLevel, Map<ServerTag, Object>> values = new HashMap<>();
         Iterator<Map.Entry<UUID, Subscription>> entries = SUBSCRIPTIONS.entrySet().iterator();
         while (entries.hasNext()) {
             Map.Entry<UUID, Subscription> entry = entries.next();
@@ -71,15 +74,23 @@ public final class ServerTagSender {
                     || !DashboardNetwork.playerListens.test(player)) {
                 entries.remove();
             } else {
-                send(server, player, entry.getValue());
+                send(server, player, entry.getValue(),
+                        values.computeIfAbsent((ServerLevel) player.level(), level -> new EnumMap<>(ServerTag.class)));
             }
         }
     }
 
-    private static void send(MinecraftServer server, ServerPlayer player, Subscription subscription) {
+    private static void send(MinecraftServer server, ServerPlayer player, Subscription subscription,
+            Map<ServerTag, Object> values) {
         Map<String, Object> changed = null;
         for (ServerTag tag : subscription.tags) {
-            Object value = isAllowed(server, player, tag) ? tag.read(player) : null;
+            Object value = null;
+            if (isAllowed(server, player, tag)) {
+                if (!values.containsKey(tag)) {
+                    values.put(tag, tag.read((ServerLevel) player.level()));
+                }
+                value = values.get(tag);
+            }
             if (!subscription.sent.containsKey(tag) || tag.hasChanged(subscription.sent.get(tag), value)) {
                 subscription.sent.put(tag, value);
                 if (changed == null) {

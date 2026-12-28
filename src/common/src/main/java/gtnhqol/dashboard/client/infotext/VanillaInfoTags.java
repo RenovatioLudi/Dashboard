@@ -140,19 +140,19 @@ final class VanillaInfoTags {
         player("head_light", "world", 5, player -> getLight(player, LightLayer.BLOCK, true));
         player("head_sun_light", "world", 5, player -> getSunLight(player, true));
         player("head_total_light", "world", 5, player -> getTotalLight(player, true));
+        player("weather", "world", 20,
+                player -> level(player).isThundering() ? "thunder" : level(player).isRaining() ? "rain" : "clear");
         player("raining", "world", 10, player -> level(player).isRaining()
                 && biome(player).value().hasPrecipitation() && !canSnow(player));
         player("snowing", "world", 10, player -> level(player).isRaining() && canSnow(player));
         player("thundering", "world", 10,
                 player -> level(player).isThundering() && biome(player).value().hasPrecipitation());
-        player("weather", "world", 20,
-                player -> level(player).isThundering() ? "thunder" : level(player).isRaining() ? "rain" : "clear");
         player("moon_phase", "world", 20, VanillaInfoTags::getMoonPhase);
         player("moon_name", "world", 20,
                 player -> Compat.translate("dashboard.info_text.moon." + getMoonPhase(player)));
         player("temperature", "world", 10, VanillaInfoTags::getTemperature);
-        player("rainfall", "world", 10, VanillaInfoTags::getRainfall);
         player("biome_temperature", "world", 10, player -> biome(player).value().getBaseTemperature());
+        player("rainfall", "world", 10, VanillaInfoTags::getRainfall);
         player("can_snow", "world", 10, VanillaInfoTags::canSnow);
         player("slime_chunk", "world", 20, VanillaInfoTags::isSlimeChunk);
 
@@ -162,6 +162,8 @@ final class VanillaInfoTags {
         });
         player("look_block_id", "look", 2, player -> getItemId(getLookedBlock(player)));
         player("look_distance", "look", 2, VanillaInfoTags::getLookDistance);
+        player("look_light", "look", 5, player -> getLookLight(player, LightLayer.BLOCK));
+        player("look_sky_light", "look", 5, player -> getLookLight(player, LightLayer.SKY));
         player("look_name", "look", 2, VanillaInfoTags::getLookName);
         player("look_id", "look", 2, VanillaInfoTags::getLookId);
         player("look_number_id", "look", 2, VanillaInfoTags::getLookNumberId);
@@ -176,8 +178,6 @@ final class VanillaInfoTags {
             return look != null ? level(player).getDirectSignalTo(look.getBlockPos()) : 0;
         });
         player("look_power_out", "look", 2, VanillaInfoTags::getStrongPowerOut);
-        player("look_light", "look", 5, player -> getLookLight(player, LightLayer.BLOCK));
-        player("look_sky_light", "look", 5, player -> getLookLight(player, LightLayer.SKY));
 
         player("day", "time", 20, player -> getDayTime(player) / TICKS_PER_DAY);
         player("day_time", "time", 1, player -> getDayTime(player) % TICKS_PER_DAY);
@@ -200,13 +200,13 @@ final class VanillaInfoTags {
         player("max_health", "player", 2, player -> player.getMaxHealth());
         player("food", "player", 2, player -> player.getFoodData().getFoodLevel());
         player("saturation", "player", 2, player -> player.getFoodData().getSaturationLevel());
-        player("absorption", "player", 2, player -> player.getAbsorptionAmount());
         player("exhaustion", "player", 2, player -> appleSkin
                 ? ((FoodDataAccessor) player.getFoodData()).dashboard$exhaustion() : null);
-        player("air_ticks", "player", 2, player -> player.getAirSupply());
+        player("absorption", "player", 2, player -> player.getAbsorptionAmount());
         // Counted like Minecraft's own air bar: 10 when full
         player("air", "player", 2, player -> Math.max(0,
                 Mth.ceil((player.getAirSupply() - 2) * AIR_BUBBLES / (double) FULL_AIR)));
+        player("air_ticks", "player", 2, player -> player.getAirSupply());
         player("armor", "player", 5, player -> player.getArmorValue());
         player("xp_level", "player", 5, player -> player.experienceLevel);
         player("xp_total", "player", 5, player -> player.totalExperience);
@@ -349,7 +349,7 @@ final class VanillaInfoTags {
 
     private static boolean isDay(LocalPlayer player) {
         //#if <=1.21.1
-        return level(player).isDay();
+        return !level(player).dimensionType().hasFixedTime() && getSkyDarken(level(player)) < 4;
         //#else
         return level(player).isBrightOutside();
         //#endif
@@ -378,7 +378,20 @@ final class VanillaInfoTags {
     /** Sky light as it is right now, darker at night and in rain. */
     private static int getSunLight(LocalPlayer player, boolean atHead) {
         return Math.max(0, Math.min(MAX_LIGHT,
-                getLight(player, LightLayer.SKY, atHead) - level(player).getSkyDarken()));
+                getLight(player, LightLayer.SKY, atHead) - getSkyDarken(level(player))));
+    }
+
+    /** How much darker the sky makes its light: 0 by day, more at night and in rain. */
+    private static int getSkyDarken(Level level) {
+        //#if <=1.21.1
+        // The client's level only works this out when it is made, so work it out like Level.updateSkyBrightness
+        double rain = 1 - level.getRainLevel(1) * 5 / 16.0;
+        double thunder = 1 - level.getThunderLevel(1) * 5 / 16.0;
+        double sun = 0.5 + 2 * Mth.clamp((double) Mth.cos(level.getTimeOfDay(1) * ((float) Math.PI * 2)), -0.25, 0.25);
+        return (int) ((1 - sun * rain * thunder) * 11);
+        //#else
+        return level.getSkyDarken();
+        //#endif
     }
 
     /** The brighter of block light and sun light, like Minecraft uses for mob spawning. */
