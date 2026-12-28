@@ -1,5 +1,6 @@
 package gtnhqol.dashboard.mixin;
 
+import gtnhqol.dashboard.client.ChatCopyControls;
 import gtnhqol.dashboard.client.ChatImageControls;
 import gtnhqol.dashboard.client.Draw;
 import gtnhqol.dashboard.hud.HudLayout;
@@ -42,8 +43,9 @@ public abstract class ChatScreenMixin {
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void dashboard$imageClick(double mouseX, double mouseY, int button,
             CallbackInfoReturnable<Boolean> cir) {
-        if (ChatImageControls.isOverPicture(mouseX, mouseY)
+        if ((ChatCopyControls.isOverValue(mouseX, mouseY) || ChatImageControls.isOverPicture(mouseX, mouseY))
                 && (commandSuggestions.mouseClicked(mouseX, mouseY, button)
+                        || ChatCopyControls.click(mouseX, mouseY, button)
                         || ChatImageControls.click(mouseX, mouseY, button))) {
             cir.setReturnValue(true);
         }
@@ -53,13 +55,16 @@ public abstract class ChatScreenMixin {
     private void dashboard$imageOutline(GuiGraphics graphics, int mouseX, int mouseY, float partialTick,
             CallbackInfo ci) {
         ChatImageControls.draw(new Draw(graphics), mouseX, mouseY);
+        ChatCopyControls.draw(new Draw(graphics), mouseX, mouseY);
     }
     //#else
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void dashboard$imageClick(MouseButtonEvent event, boolean doubleClick,
             CallbackInfoReturnable<Boolean> cir) {
-        if (ChatImageControls.isOverPicture(event.x(), event.y())
+        if ((ChatCopyControls.isOverValue(event.x(), event.y())
+                || ChatImageControls.isOverPicture(event.x(), event.y()))
                 && (commandSuggestions.mouseClicked(event)
+                        || ChatCopyControls.click(event.x(), event.y(), event.button())
                         || ChatImageControls.click(event.x(), event.y(), event.button()))) {
             cir.setReturnValue(true);
         }
@@ -71,12 +76,14 @@ public abstract class ChatScreenMixin {
     private void dashboard$imageOutline(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick,
             CallbackInfo ci) {
         ChatImageControls.draw(new Draw(graphics), mouseX, mouseY);
+        ChatCopyControls.draw(new Draw(graphics), mouseX, mouseY);
     }
     //#elif >=26.4
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void dashboard$imageOutline(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         ChatImageControls.draw(new Draw(graphics), graphics.mouseX(), graphics.mouseY());
+        ChatCopyControls.draw(new Draw(graphics), graphics.mouseX(), graphics.mouseY());
     }
     //#endif
     //#if 1.20.1

@@ -157,6 +157,14 @@ public final class Compat {
         return mapping.getTranslatedKeyMessage().getString();
     }
 
+    public static boolean isShiftDown() {
+        //#if <=1.21.1
+        return net.minecraft.client.gui.screens.Screen.hasShiftDown();
+        //#else
+        return Minecraft.getInstance().hasShiftDown();
+        //#endif
+    }
+
     public static void playClick() {
         //#if <=26.3
         Minecraft.getInstance().getSoundManager()

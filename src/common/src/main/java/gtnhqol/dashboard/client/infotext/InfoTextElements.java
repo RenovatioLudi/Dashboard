@@ -1,5 +1,6 @@
 package gtnhqol.dashboard.client.infotext;
 
+import gtnhqol.dashboard.client.Colors;
 import gtnhqol.dashboard.client.Compat;
 import gtnhqol.dashboard.client.Draw;
 import gtnhqol.dashboard.client.Hud;
@@ -17,6 +18,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.gui.screens.ChatScreen;
 
 /**
  * The player's Info Text blocks. Each is an element that lives in the layout file, so every layout has its own. An
@@ -153,6 +155,67 @@ public final class InfoTextElements {
         return shown;
     }
 
+    /** What a click in chat would copy, and where it is on the screen. */
+    public record CopySpot(String text, HudBounds bounds) {
+    }
+
+    /** The value with |copy at this spot on the screen, or the whole line it is in. Null when there is none. */
+    public static CopySpot findCopySpot(int mouseX, int mouseY, int screenWidth, int screenHeight,
+            boolean wholeLine) {
+        CopySpot found = null;
+        for (Block block : BLOCKS.values()) {
+            if (block.text == null || !HudRegistry.shouldRender(block.element)) {
+                continue;
+            }
+            HudBounds placed = HudLayout.getBounds(block.element, screenWidth, screenHeight);
+            if (!placed.contains(mouseX, mouseY)) {
+                continue;
+            }
+            float scale = HudLayout.getScale(block.element);
+            HudBounds unscaled = measure(block.text, 0, 0);
+            int y = 0;
+            for (String typed : block.text.lines) {
+                InfoTextLine.Shown shown = read(typed).getShown(false);
+                if (shown == null) {
+                    continue;
+                }
+                int lineWidth = shown.getWidth();
+                int x = getLineX(block.text, unscaled, lineWidth);
+                List<int[]> copyEdges = shown.getCopyEdges();
+                for (int i = 0; i < copyEdges.size(); i++) {
+                    int[] edges = copyEdges.get(i);
+                    HudBounds value = getScreenBounds(placed, scale, x + edges[0], y, edges[1] - edges[0]);
+                    if (value.contains(mouseX, mouseY)) {
+                        found = wholeLine
+                                ? new CopySpot(shown.getPlainText(),
+                                        getScreenBounds(placed, scale, x, y, lineWidth))
+                                : new CopySpot(shown.getCopyText(i), value);
+                    }
+                }
+                y += LINE_HEIGHT;
+            }
+        }
+        return found;
+    }
+
+    /** Where a part of a line is on the screen, from its place in a block that is not moved or resized. */
+    private static HudBounds getScreenBounds(HudBounds placed, float scale, int x, int y, int width) {
+        int left = placed.x + (int) Math.floor(x * scale);
+        int top = placed.y + (int) Math.floor(y * scale);
+        // Without the gap after the last letter
+        int right = placed.x + (int) Math.ceil((x + width - 1) * scale);
+        int bottom = placed.y + (int) Math.ceil((y + LINE_HEIGHT - 1) * scale);
+        return new HudBounds(left, top, right - left, bottom - top);
+    }
+
+    private static int getLineX(InfoTextBlock text, HudBounds bounds, int lineWidth) {
+        return switch (text.alignment) {
+            case CENTER -> bounds.x + (bounds.width - lineWidth) / 2;
+            case RIGHT -> bounds.getRight() - lineWidth;
+            default -> bounds.x;
+        };
+    }
+
     /**
      * Each shown line aligned inside the bounds. Also the editor's preview, so both always look the same, except that
      * the preview marks mistakes red.
@@ -161,20 +224,23 @@ public final class InfoTextElements {
         if (text == null) {
             return;
         }
+        boolean inChat = Compat.screen() instanceof ChatScreen;
         int y = bounds.y;
         for (String typed : text.lines) {
             InfoTextLine.Shown shown = read(typed).getShown(markMistakes);
             if (shown == null) {
                 continue;
             }
-            int x = switch (text.alignment) {
-                case CENTER -> bounds.x + (bounds.width - shown.getWidth()) / 2;
-                case RIGHT -> bounds.getRight() - shown.getWidth();
-                default -> bounds.x;
-            };
+            int x = getLineX(text, bounds, shown.getWidth());
             InfoTextDraw.draw(draw, shown.getText(), x, y);
             for (int i = 0; i < shown.getIconCount(); i++) {
                 ((InfoTextIcons.Drawn) shown.getIcon(i)).draw(draw, x + shown.getIconX(i), y);
+            }
+            if (inChat) {
+                // Under each value with |copy, without the gap after the last letter
+                for (int[] edges : shown.getCopyEdges()) {
+                    draw.fill(x + edges[0], y + 8, x + edges[1] - 1, y + 9, Colors.COPY_LINE);
+                }
             }
             y += LINE_HEIGHT;
         }
