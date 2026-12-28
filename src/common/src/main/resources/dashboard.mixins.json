@@ -3,6 +3,10 @@
   "minVersion": "0.8",
   "package": "gtnhqol.dashboard.mixin",
   "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ChunkMapAccessor",
+    "ServerLevelMixin"
+  ],
   "client": [
     "BiomeAccessor",
     "BossOverlayAccessor",

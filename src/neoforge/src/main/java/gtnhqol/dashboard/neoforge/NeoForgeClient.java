@@ -5,7 +5,9 @@ import gtnhqol.dashboard.Dashboard;
 import gtnhqol.dashboard.client.Keys;
 import gtnhqol.dashboard.client.StatusEffects;
 import gtnhqol.dashboard.client.gui.DashboardConfigScreen;
+import gtnhqol.dashboard.server.DashboardNetwork;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 //#if >=26.1.2
 import net.minecraft.resources.Identifier;
 //#endif
@@ -19,10 +21,16 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientMobEffectExtensions;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+//#if >=26.1.2
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+//#endif
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.common.NeoForge;
+//#if 1.21.1
+import net.neoforged.neoforge.network.PacketDistributor;
+//#endif
 
-/** The NeoForge entry point: a client-only mod (it does nothing on a dedicated server). */
+/** The NeoForge entry point of the client. The server side is in NeoForgeCommon. */
 @Mod(value = Dashboard.MODID, dist = Dist.CLIENT)
 public final class NeoForgeClient {
 
@@ -51,6 +59,13 @@ public final class NeoForgeClient {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> Dashboard.onClientTick());
         StatusEffects.effectShown = effect -> IClientMobEffectExtensions.of(effect).isVisibleInGui(effect);
         NeoForgeHud.register();
+        DashboardNetwork.serverListens = () -> Minecraft.getInstance().getConnection() != null
+                && Minecraft.getInstance().getConnection().hasChannel(DashboardNetwork.Subscribe.TYPE);
+        //#if 1.21.1
+        DashboardNetwork.sendToServer = message -> PacketDistributor.sendToServer(message);
+        //#else
+        DashboardNetwork.sendToServer = message -> ClientPacketDistributor.sendToServer(message);
+        //#endif
         container.registerExtensionPoint(IConfigScreenFactory.class,
                 (IConfigScreenFactory) (mod, parent) -> new DashboardConfigScreen(parent));
     }

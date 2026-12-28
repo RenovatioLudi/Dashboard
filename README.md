@@ -1,8 +1,10 @@
 # Dashboard
 
 A port of [Dashboard](https://github.com/GTNewHorizons/Dashboard) from GT New Horizons (Minecraft 1.7.10) to 1.20.1
-(Forge and Fabric) and 1.21.1, 26.1.2, 26.2, 26.3 and 26.4 (NeoForge and Fabric). It is client-side only, and not
-affiliated with the GTNH team.
+(Forge and Fabric) and 1.21.1, 26.1.2, 26.2, 26.3 and 26.4 (NeoForge and Fabric). It is not affiliated with the
+GTNH team.
+
+Dashboard works on your client alone. A server that has it too can show [a few values only it knows](#server-values).
 
 On 26.4, NeoForge 26.4.0.9-beta or newer is needed.
 
@@ -72,6 +74,27 @@ The editor's **Info Text** button lets you put your own text on the HUD. A line 
 **Preset Lines** boxes list what there is. Each block of text is its own element that you can move and resize.
 
 There are three layouts. Bind **Next HUD Layout** to switch between them.
+In the Info Text editor you can also switch layouts and copy blocks from another one.
+
+Put `|copy` after a value, as in `{x|copy}`, and clicking it while the chat is open copies it. Shift-click copies the
+whole line.
+
+**Import IGI** in the Info Text editor turns InGame Info XML's `config/InGameInfoXML.cfg`, and the files in
+`config/InGameInfoXML/`, into Info Text blocks.
+
+### Server values
+
+TPS and tick times, loaded chunks, entities and block entities, server memory and uptime, the world seed and the time
+until rain or thunder come from the server. They show `{?}` until a server with Dashboard sends them. Your own
+singleplayer world counts. Only the values your visible lines use are sent.
+
+`config/dashboard/server.json` on the server, or **Server** in the config screen in singleplayer, decides what is sent:
+
+- `serverTags`: send any of them. On by default.
+- `debugTags`: send TPS, tick times, counts, memory and uptime. On by default.
+- `debugTagsOpsOnly`: send those only to ops. Off by default.
+- `shareSeed`: send the seed, which also shows slime chunks, to everyone. Off by default. Ops, and everyone in
+  singleplayer, get it anyway.
 
 ### Other mods' HUD
 

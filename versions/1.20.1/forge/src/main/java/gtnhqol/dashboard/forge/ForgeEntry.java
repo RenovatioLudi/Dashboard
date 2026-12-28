@@ -5,7 +5,9 @@ import gtnhqol.dashboard.Dashboard;
 import gtnhqol.dashboard.client.Keys;
 import gtnhqol.dashboard.client.StatusEffects;
 import gtnhqol.dashboard.client.gui.DashboardConfigScreen;
+import gtnhqol.dashboard.server.DashboardNetwork;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.ConfigScreenHandler;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
@@ -21,11 +23,12 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 
-/** The Forge 1.20.1 entry point. Client-only: on a dedicated server it does nothing. */
+/** The Forge 1.20.1 entry point. A dedicated server only gets the values it sends, see ForgeNetwork. */
 @Mod(Dashboard.MODID)
 public final class ForgeEntry {
 
     public ForgeEntry() {
+        ForgeNetwork.register();
         if (FMLEnvironment.dist != Dist.CLIENT) return;
         Client.init(FMLJavaModLoadingContext.get().getModEventBus());
     }
@@ -42,6 +45,9 @@ public final class ForgeEntry {
                 if (e.phase == TickEvent.Phase.END) Dashboard.onClientTick();
             });
             ForgeHud.register();
+            DashboardNetwork.serverListens = () -> Minecraft.getInstance().getConnection() != null
+                    && ForgeNetwork.CHANNEL.isRemotePresent(Minecraft.getInstance().getConnection().getConnection());
+            DashboardNetwork.sendToServer = ForgeNetwork.CHANNEL::sendToServer;
             StatusEffects.effectShown = effect -> IClientMobEffectExtensions.of(effect).isVisibleInGui(effect);
             ModLoadingContext.get().registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,
                     () -> new ConfigScreenHandler.ConfigScreenFactory(

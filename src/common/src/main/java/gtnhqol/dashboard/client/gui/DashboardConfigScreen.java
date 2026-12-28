@@ -87,6 +87,12 @@ public final class DashboardConfigScreen extends Screen {
         y += ROW_HEIGHT;
         addSlider(left, y, "pickup_feed_slide_out", 0, PickupFeed.MAX_SLIDE_OUT_MILLIS,
                 () -> config.pickupFeedSlideOutMillis, value -> config.pickupFeedSlideOutMillis = value);
+        addRenderableWidget(Button
+                .builder(Component.translatable("dashboard.config.server"),
+                        button -> Compat.setScreen(new ServerConfigScreen(this)))
+                .bounds(right, y, HALF_WIDTH, 20)
+                .tooltip(tooltip("dashboard.config.server"))
+                .build());
 
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> onClose())
                 .bounds(width / 2 - 100, height - 27, 200, 20)

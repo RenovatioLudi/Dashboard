@@ -7,7 +7,7 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 authors="${mod_authors}"
-# Client only, so a server without it is not marked as incompatible
+# Neither side needs the other to have it
 displayTest="IGNORE_ALL_VERSION"
 description='''
 Move, resize and hide the parts of your HUD in an in-game editor. A port of GT New Horizons' Dashboard. Not affiliated with the GTNH team.
@@ -18,11 +18,11 @@ Move, resize and hide the parts of your HUD in an in-game editor. A port of GT N
     mandatory=true
     versionRange="${forge_version_range}"
     ordering="NONE"
-    side="CLIENT"
+    side="BOTH"
 
 [[dependencies.${mod_id}]]
     modId="minecraft"
     mandatory=true
     versionRange="${minecraft_version_range}"
     ordering="NONE"
-    side="CLIENT"
+    side="BOTH"

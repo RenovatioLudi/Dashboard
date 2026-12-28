@@ -6,13 +6,14 @@
   "description": "Move, resize and hide the parts of your HUD in an in-game editor. A port of GT New Horizons' Dashboard. Not affiliated with the GTNH team.",
   "authors": ["${mod_authors}"],
   "license": "${mod_license}",
-  "environment": "client",
+  "environment": "*",
   "entrypoints": {
+    "main": ["gtnhqol.dashboard.fabric.FabricCommon"],
     "client": ["gtnhqol.dashboard.fabric.FabricClient"],
     "modmenu": ["gtnhqol.dashboard.fabric.ModMenuEntry"]
   },
   "mixins": [
-    { "config": "dashboard.mixins.json", "environment": "client" },
+    "dashboard.mixins.json",
     { "config": "dashboard.fabric.mixins.json", "environment": "client" }
   ],
   "depends": {

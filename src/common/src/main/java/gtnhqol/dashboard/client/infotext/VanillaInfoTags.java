@@ -681,14 +681,16 @@ final class VanillaInfoTags {
         return stack == null || stack.isEmpty() ? "" : BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
     }
 
-    /** Only in singleplayer, where the seed is known, so null on servers. */
+    /** Null on servers that do not send their seed. */
     private static Boolean isSlimeChunk(LocalPlayer player) {
+        // Your own world's in singleplayer, else what the server sent
         IntegratedServer server = Minecraft.getInstance().getSingleplayerServer();
-        if (server == null) {
+        Long seed = server != null ? (Long) server.overworld().getSeed() : ServerInfoTags.getSeed();
+        if (seed == null) {
             return null;
         }
         return WorldgenRandom.seedSlimeChunk(Mth.floor(player.getX()) >> 4, Mth.floor(player.getZ()) >> 4,
-                server.overworld().getSeed(), SLIME_SEED).nextInt(SLIME_CHANCE) == 0;
+                seed, SLIME_SEED).nextInt(SLIME_CHANCE) == 0;
     }
 
     /** From blocks moved in the last tick. */

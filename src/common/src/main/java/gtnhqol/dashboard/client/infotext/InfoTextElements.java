@@ -61,6 +61,7 @@ public final class InfoTextElements {
         VanillaInfoTags.register();
         PotionInfoTags.register();
         NearbyPlayerInfoTags.register();
+        ServerInfoTags.register();
         HudRegistry.addLayoutListener(InfoTextElements::refresh);
         refresh();
     }
@@ -71,14 +72,21 @@ public final class InfoTextElements {
         for (Block block : BLOCKS.values()) {
             block.text = null;
         }
+        List<String> shownLines = new ArrayList<>();
         for (Map.Entry<String, InfoTextBlock> entry : active.entrySet()) {
-            BLOCKS.computeIfAbsent(entry.getKey(), Block::new).text = entry.getValue();
+            Block block = BLOCKS.computeIfAbsent(entry.getKey(), Block::new);
+            block.text = entry.getValue();
+            if (HudLayout.isVisible(block.element)) {
+                shownLines.addAll(block.text.lines);
+            }
         }
+        ServerInfoTags.updateNeeded(shownLines);
     }
 
     /** Every client tick. */
     public static void tick() {
         VanillaInfoTags.tick();
+        ServerInfoTags.tick();
     }
 
     public static void render(Draw draw) {

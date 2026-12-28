@@ -3,9 +3,14 @@ package gtnhqol.dashboard.fabric;
 import com.mojang.blaze3d.platform.InputConstants;
 import gtnhqol.dashboard.Dashboard;
 import gtnhqol.dashboard.client.Keys;
+import gtnhqol.dashboard.server.DashboardNetwork;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+//#if 1.20.1
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+//#endif
 //#if <=1.21.1
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 //#else
@@ -14,6 +19,9 @@ import net.minecraft.resources.Identifier;
 //#endif
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
+//#if 1.20.1
+import net.minecraft.network.FriendlyByteBuf;
+//#endif
 
 /** The Fabric entry point (fabric.mod.json, "client"). */
 public final class FabricClient implements ClientModInitializer {
@@ -34,6 +42,7 @@ public final class FabricClient implements ClientModInitializer {
         //#if >=26.1.2
         FabricHud.register();
         //#endif
+        registerNetwork();
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             Dashboard.onClientTick();
@@ -46,6 +55,27 @@ public final class FabricClient implements ClientModInitializer {
             Dashboard.onClientStarted(id -> FabricLoader.getInstance().getModContainer(id)
                     .map(mod -> mod.getMetadata().getName()).orElse(id), FabricLoader.getInstance()::isModLoaded);
         });
+    }
+
+    /** The values only the server knows. The server side is in FabricCommon. */
+    private static void registerNetwork() {
+        //#if 1.20.1
+        ClientPlayNetworking.registerGlobalReceiver(DashboardNetwork.VALUES, (client, handler, buffer, sender) -> {
+            DashboardNetwork.Values message = DashboardNetwork.Values.read(buffer);
+            client.execute(() -> DashboardNetwork.receiver.accept(message.values()));
+        });
+        DashboardNetwork.serverListens = () -> ClientPlayNetworking.canSend(DashboardNetwork.SUBSCRIBE);
+        DashboardNetwork.sendToServer = message -> {
+            FriendlyByteBuf buffer = PacketByteBufs.create();
+            message.write(buffer);
+            ClientPlayNetworking.send(DashboardNetwork.SUBSCRIBE, buffer);
+        };
+        //#else
+        ClientPlayNetworking.registerGlobalReceiver(DashboardNetwork.Values.TYPE,
+                (message, context) -> DashboardNetwork.receiver.accept(message.values()));
+        DashboardNetwork.serverListens = () -> ClientPlayNetworking.canSend(DashboardNetwork.Subscribe.TYPE);
+        DashboardNetwork.sendToServer = ClientPlayNetworking::send;
+        //#endif
     }
 
     /** Fabric has no screen-only keys: see KeyMappingMixin for 1.20.1 and 1.21.1. */

@@ -14,9 +14,9 @@ import java.nio.file.StandardCopyOption;
 import org.slf4j.LoggerFactory;
 
 /** Writes the settings files so that neither a crash while saving nor a typo made by hand loses them. */
-final class SettingsFiles {
+public final class SettingsFiles {
 
-    interface Content {
+    public interface Content {
 
         void write(Writer writer) throws IOException;
     }
@@ -24,7 +24,7 @@ final class SettingsFiles {
     private SettingsFiles() {}
 
     /** Fills a file next to it first, and only then puts that in its place. */
-    static void write(File file, Content content) throws IOException {
+    public static void write(File file, Content content) throws IOException {
         Path target = file.toPath();
         Files.createDirectories(target.getParent());
         if (Files.exists(target)) {
@@ -52,7 +52,7 @@ final class SettingsFiles {
     }
 
     /** A copy of a file that could not be read, since the next save replaces it. */
-    static void keepCopy(File file) {
+    public static void keepCopy(File file) {
         try {
             Files.copy(file.toPath(), file.toPath().resolveSibling(file.getName() + ".bak"),
                     StandardCopyOption.REPLACE_EXISTING);
