@@ -1,20 +1,22 @@
 package gtnhqol.dashboard.infotext;
 
+import gtnhqol.dashboard.hud.EffectMath;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.Locale;
+import java.util.function.UnaryOperator;
 
 /**
- * How a part's number is written, from the formats after its |, like {x|decimals=1} or {x|short|percent}. Grouped and
+ * How a part's value is written, from the formats after its |, like {x|decimals=1} or {x|short|percent}. Grouped and
  * short numbers are written the way GTNH writes them.
  */
 final class InfoTextFormat {
 
-    static final InfoTextFormat PLAIN = new InfoTextFormat(2, RoundingMode.HALF_UP, false, false, false, false, null);
-    private static final int MAX_DECIMALS = 10;
+    static final InfoTextFormat PLAIN = new InfoTextFormat(new Builder(), 2, false, null);
+    static final int MAX_DECIMALS = 10;
     private static final int SECONDS_PER_MINUTE = 60;
     private static final int SECONDS_PER_HOUR = 3600;
     private static final BigDecimal THOUSAND = BigDecimal.valueOf(1_000);
@@ -23,26 +25,52 @@ final class InfoTextFormat {
     private static final String[] SUFFIXES = { "K", "M", "B" };
 
     private final int decimals;
+    /** With decimals typed, like {x|decimals=2}, zeros at the end stay. */
+    private final boolean keepZeros;
     private final RoundingMode rounding;
     private final boolean separators;
     private final boolean isShort;
     private final boolean percent;
     private final boolean time;
+    private final boolean roman;
+    private final UnaryOperator<String> textCase;
+    private final boolean copyable;
     private final InfoTextMistake mistake;
 
-    private InfoTextFormat(int decimals, RoundingMode rounding, boolean separators, boolean isShort, boolean percent,
-            boolean time, InfoTextMistake mistake) {
+    /** The formats read so far. */
+    private static final class Builder {
+
+        private RoundingMode rounding = RoundingMode.HALF_UP;
+        private boolean separators;
+        private boolean isShort;
+        private boolean percent;
+        private boolean time;
+        private boolean roman;
+        private UnaryOperator<String> textCase = text -> text;
+        private boolean copyable;
+
+        private void changeCase(UnaryOperator<String> next) {
+            UnaryOperator<String> first = textCase;
+            textCase = text -> next.apply(first.apply(text));
+        }
+    }
+
+    private InfoTextFormat(Builder read, int decimals, boolean keepZeros, InfoTextMistake mistake) {
         this.decimals = decimals;
-        this.rounding = rounding;
-        this.separators = separators;
-        this.isShort = isShort;
-        this.percent = percent;
-        this.time = time;
+        this.keepZeros = keepZeros;
+        this.rounding = read.rounding;
+        this.separators = read.separators;
+        this.isShort = read.isShort;
+        this.percent = read.percent;
+        this.time = read.time;
+        this.roman = read.roman;
+        this.textCase = read.textCase;
+        this.copyable = read.copyable;
         this.mistake = mistake;
     }
 
     private static InfoTextFormat broken(InfoTextMistake mistake) {
-        return new InfoTextFormat(0, RoundingMode.HALF_UP, false, false, false, false, mistake);
+        return new InfoTextFormat(new Builder(), 0, false, mistake);
     }
 
     /** The | in the part, leaving out any inside "text". -1 when it has no formats. */
@@ -63,11 +91,7 @@ final class InfoTextFormat {
     static InfoTextFormat read(String formats) {
         Integer typedDecimals = null;
         int defaultDecimals = 2;
-        RoundingMode rounding = RoundingMode.HALF_UP;
-        boolean separators = false;
-        boolean isShort = false;
-        boolean percent = false;
-        boolean time = false;
+        Builder read = new Builder();
         for (String typed : formats.split("\\|", -1)) {
             String name = typed.replace(" ", "");
             if (name.startsWith("decimals=")) {
@@ -81,12 +105,17 @@ final class InfoTextFormat {
                 case "round" -> defaultDecimals = 0;
                 case "floor" -> {
                     defaultDecimals = 0;
-                    rounding = RoundingMode.FLOOR;
+                    read.rounding = RoundingMode.FLOOR;
                 }
-                case "separators" -> separators = true;
-                case "short" -> isShort = true;
-                case "percent" -> percent = true;
-                case "time" -> time = true;
+                case "separators" -> read.separators = true;
+                case "short" -> read.isShort = true;
+                case "percent" -> read.percent = true;
+                case "time" -> read.time = true;
+                case "roman" -> read.roman = true;
+                case "lowercase" -> read.changeCase(text -> text.toLowerCase(Locale.ROOT));
+                case "uppercase" -> read.changeCase(text -> text.toUpperCase(Locale.ROOT));
+                case "capitalize" -> read.changeCase(InfoTextFormat::capitalize);
+                case "copy" -> read.copyable = true;
                 case "" -> {
                     return broken(new InfoTextMistake("empty_format"));
                 }
@@ -95,8 +124,8 @@ final class InfoTextFormat {
                 }
             }
         }
-        int decimals = typedDecimals != null ? typedDecimals : defaultDecimals;
-        return new InfoTextFormat(decimals, rounding, separators, isShort, percent, time, null);
+        boolean typed = typedDecimals != null;
+        return new InfoTextFormat(read, typed ? typedDecimals : defaultDecimals, typed, null);
     }
 
     /** Null unless a whole number from 0 to the most decimals. */
@@ -118,8 +147,18 @@ final class InfoTextFormat {
         return mistake;
     }
 
+    /** Whether its value can be copied by clicking it in chat. */
+    boolean isCopyable() {
+        return copyable;
+    }
+
     /** Null while there is no value, or the number can not be written, like after dividing by zero. */
     String apply(Object value) {
+        String text = write(value);
+        return text != null ? textCase.apply(text) : null;
+    }
+
+    private String write(Object value) {
         if (!(value instanceof Number)) {
             return value != null ? value.toString() : null;
         }
@@ -133,15 +172,24 @@ final class InfoTextFormat {
         if (time) {
             return getTime((long) number);
         }
+        long whole = Math.round(number);
+        if (roman && whole > 0) {
+            return EffectMath.roman((int) Math.min(whole, Integer.MAX_VALUE));
+        }
         String text;
         if (isShort) {
             text = shortened(BigDecimal.valueOf(number));
         } else if (separators) {
             text = grouped(BigDecimal.valueOf(number));
         } else {
-            text = BigDecimal.valueOf(number).setScale(decimals, rounding).stripTrailingZeros().toPlainString();
+            BigDecimal rounded = BigDecimal.valueOf(number).setScale(decimals, rounding);
+            text = (keepZeros ? rounded : rounded.stripTrailingZeros()).toPlainString();
         }
         return percent ? text + "%" : text;
+    }
+
+    private static String capitalize(String text) {
+        return text.isEmpty() ? text : Character.toTitleCase(text.charAt(0)) + text.substring(1);
     }
 
     /** Like 12,345.6, with trailing zeros left off. */

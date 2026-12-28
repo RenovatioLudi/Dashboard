@@ -8,6 +8,7 @@ import java.util.function.Function;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
+import java.util.regex.Pattern;
 
 /**
  * One Info Text line, read once into pieces: plain text, and the parts in { } that are filled in when drawn. A
@@ -16,9 +17,13 @@ import java.util.function.ToIntFunction;
 public final class InfoTextLine {
 
     static final String BROKEN = "{?}";
+    /** Also as \u00A7R, which |uppercase makes of it. */
+    private static final Pattern RESET = Pattern.compile("\u00A7[rR]");
+    private static final Pattern FORMATTING = Pattern.compile("\u00A7.");
     /** As wide as a half size icon. */
     public static final int ICON_SIZE = 8;
     private static final String EFFECT_PREFIX = "effect:";
+    private static final String TEXTURE_PREFIX = "texture:";
 
     /** What {icon:name} shows each time it is drawn, or null for an unknown name. Set by the client. */
     public static Function<String, Supplier<List<InfoTextIcon>>> icons = name -> null;
@@ -202,30 +207,45 @@ public final class InfoTextLine {
         InfoTextFormat shownAs = format;
         InfoTag tag = InfoTags.find(part);
         if (tag != null) {
-            return (out, tick, markMistakes) -> appendValue(out, shownAs.apply(tag.getValue(tick)));
+            return (out, tick, markMistakes) -> appendValue(out, tag.getValue(tick), shownAs);
         }
         InfoTextExpression expression = InfoTextExpression.read(part);
         if (expression.isBroken()) {
             return brokenPiece(mistakes, expression.getMistake());
         }
-        return (out, tick, markMistakes) -> appendValue(out, shownAs.apply(expression.evaluate(tick)));
+        return (out, tick, markMistakes) -> appendValue(out, expression.evaluate(tick), shownAs);
     }
 
-    private static void appendValue(Shown out, String text) {
-        out.text.append(text != null ? text : BROKEN);
+    /** A reset inside the value goes back to the line's own color. */
+    private static void appendValue(Shown out, Object value, InfoTextFormat format) {
+        String text = format.apply(value);
+        if (text == null) {
+            out.text.append(BROKEN);
+            return;
+        }
+        int start = out.text.length();
+        out.text.append(RESET.matcher(text).replaceAll("$0" + out.formatting));
+        if (format.isCopyable() && hasVisibleText(text)) {
+            out.copyPlaces.add(new int[] { start, out.text.length() });
+        }
     }
 
     /**
-     * One of your own items, like held or hotbar_1, or the effects on you, which change as they do. Otherwise an item
-     * by its id, like minecraft:clock, or an effect by its name or id, like effect:speed.
+     * A live icon, like held or effect_1, which changes as it does. Otherwise an item by its id, like
+     * minecraft:clock, an effect by its name or id, like effect:speed, or a picture by its path.
      */
     private static Piece readIcon(String name, List<InfoTextMistake> mistakes) {
         Supplier<List<InfoTextIcon>> found = icons.apply(name);
         if (found == null) {
-            return brokenPiece(mistakes,
-                    name.startsWith(EFFECT_PREFIX)
-                            ? new InfoTextMistake("unknown_effect", name.substring(EFFECT_PREFIX.length()))
-                            : new InfoTextMistake("unknown_item", name));
+            InfoTextMistake mistake;
+            if (name.startsWith(EFFECT_PREFIX)) {
+                mistake = new InfoTextMistake("unknown_effect", name.substring(EFFECT_PREFIX.length()));
+            } else if (name.startsWith(TEXTURE_PREFIX)) {
+                mistake = new InfoTextMistake("unknown_texture", name.substring(TEXTURE_PREFIX.length()));
+            } else {
+                mistake = new InfoTextMistake("unknown_item", name);
+            }
+            return brokenPiece(mistakes, mistake);
         }
         return (out, tick, markMistakes) -> found.get().forEach(out::addIcon);
     }
@@ -285,10 +305,12 @@ public final class InfoTextLine {
         private final StringBuilder text = new StringBuilder();
         private final List<InfoTextIcon> icons = new ArrayList<>(0);
         private final List<Integer> iconPlaces = new ArrayList<>(0);
+        private final List<int[]> copyPlaces = new ArrayList<>(0);
         private final StringBuilder formatting = new StringBuilder();
         private String finished;
         private int measured = -1;
         private int[] iconXs;
+        private List<int[]> copyEdges;
 
         /** Like Minecraft, a color also ends the styles before it. */
         private void addFormatting(InfoTextColors.Code added) {
@@ -357,6 +379,33 @@ public final class InfoTextLine {
                 }
             }
             return iconXs[index];
+        }
+
+        /** The left and right end of each value with |copy, from the line's left edge. */
+        public List<int[]> getCopyEdges() {
+            if (copyEdges == null) {
+                copyEdges = new ArrayList<>(copyPlaces.size());
+                for (int[] place : copyPlaces) {
+                    copyEdges.add(new int[] { InfoTextLine.width.applyAsInt(getText().substring(0, place[0])),
+                            InfoTextLine.width.applyAsInt(getText().substring(0, place[1])) });
+                }
+            }
+            return copyEdges;
+        }
+
+        /** The value with |copy, without colors. */
+        public String getCopyText(int index) {
+            int[] place = copyPlaces.get(index);
+            return removeFormatting(getText().substring(place[0], place[1]));
+        }
+
+        /** The whole line without colors, and without the room its icons take up. */
+        public String getPlainText() {
+            return removeFormatting(getText()).replaceAll(" {2,}", " ").trim();
+        }
+
+        private static String removeFormatting(String text) {
+            return FORMATTING.matcher(text).replaceAll("");
         }
     }
 
