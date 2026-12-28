@@ -6,6 +6,7 @@ public final class Colors {
     public static final int TEXT = 0xFFFFFF;
     public static final int TEXT_POSITION = 0xE2BD3A;
     public static final int TEXT_STATE = 0xA0A0A0;
+    public static final int TEXT_UNKNOWN = 0xFF5555;
 
     public static final int BUTTON_TEXT = 0xE0E0E0;
     public static final int BUTTON_TEXT_HOVERED = 0xFFFFA0;
@@ -39,6 +40,7 @@ public final class Colors {
     public static final int SYNTAX_ICON = 0xFFFF55;
     public static final int SYNTAX_MISTAKE = 0xFF5555;
     public static final int MISTAKE_BORDER = 0xFFFF5555;
+    public static final int COPY_LINE = 0xFF55FFFF;
 
     public static final int SCROLLBAR_TRACK = 0x50A0A0A0;
     public static final int SCROLLBAR_HANDLE = 0xFFE0E0E0;

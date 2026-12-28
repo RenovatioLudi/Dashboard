@@ -14,6 +14,7 @@ import net.minecraft.client.gui.Font;
 final class InfoTextField {
 
     private static final int DOUBLE_CLICK_MILLIS = 300;
+    private static final int LETTERS_PER_SCROLL = 4;
     private static final int PADDING = 4;
     private static final int BORDER_COLOR = 0xFFA0A0A0;
     private static final int BACKGROUND_COLOR = 0xFF000000;
@@ -156,6 +157,9 @@ final class InfoTextField {
         text = text.substring(0, start) + text.substring(end);
         if (back) {
             setCursor(start);
+        } else {
+            // Scrolls back when the text now ends before the scrolled place
+            setSelection(selectionEnd);
         }
     }
 
@@ -217,6 +221,12 @@ final class InfoTextField {
         while (selectionEnd > scroll + font().plainSubstrByWidth(text.substring(scroll), innerWidth()).length()) {
             scroll++;
         }
+    }
+
+    /** Sideways, leaving the cursor where it is. Stops once the last letter is at the right edge. */
+    void scroll(int steps) {
+        int lastScroll = text.length() - font().plainSubstrByWidth(text, innerWidth(), true).length();
+        scroll = Math.max(0, Math.min(scroll + steps * LETTERS_PER_SCROLL, lastScroll));
     }
 
     /** Clicking inside focuses and places the cursor. Shift extends the selection, a double click selects a word. */
@@ -412,36 +422,27 @@ final class InfoTextField {
         draw.fill(x, y, x + width, y + height, BACKGROUND_COLOR);
         String shown = font().plainSubstrByWidth(text.substring(scroll), innerWidth());
         int shownCursor = cursor - scroll;
-        int selection = Math.max(0, Math.min(selectionEnd - scroll, shown.length()));
+        int selection = selectionEnd - scroll;
         boolean cursorShown = shownCursor >= 0 && shownCursor <= shown.length();
         int textX = x + PADDING;
         int textY = y + (height - 8) / 2;
         drawText(draw, shown, textX, textY);
 
-        // Placed like 1.7.10: a line between characters, or an underscore after the last one
-        boolean between = cursor < text.length() || text.length() >= maxLength;
-        int cursorX;
-        if (!cursorShown) {
-            cursorX = shownCursor > 0 ? textX + width : textX;
-        } else if (shown.isEmpty()) {
-            cursorX = between ? textX - 1 : textX;
-        } else {
-            int beforeCursor = textX + font().width(shown.substring(0, shownCursor));
-            cursorX = between ? beforeCursor : beforeCursor + 1;
-        }
         if (focused && cursorShown && (System.currentTimeMillis() - focusedAt) / BLINK_MILLIS % 2 == 0) {
-            if (between) {
+            int cursorX = textX + font().width(shown.substring(0, shownCursor));
+            // Like 1.7.10: a line between characters, or an underscore after the last one
+            if (cursor < text.length() || text.length() >= maxLength) {
                 draw.fill(cursorX, textY - 1, cursorX + 1, textY + 1 + font().lineHeight, CURSOR_COLOR);
             } else {
-                draw.textShadow("_", cursorX, textY, Colors.TEXT_INPUT);
+                draw.textShadow("_", shown.isEmpty() ? cursorX : cursorX + 1, textY, Colors.TEXT_INPUT);
             }
         }
-        if (selection != shownCursor) {
-            int selectionX = textX + font().width(shown.substring(0, selection));
-            int left = Math.min(cursorX, selectionX - 1);
-            int right = Math.max(cursorX, selectionX - 1);
-            draw.selection(Math.min(left, x + width), textY - 1, Math.min(right, x + width),
-                    textY + 1 + font().lineHeight);
+        // Only the part in view, since either end can be scrolled out of it
+        int start = Math.max(0, Math.min(Math.min(shownCursor, selection), shown.length()));
+        int end = Math.max(0, Math.min(Math.max(shownCursor, selection), shown.length()));
+        if (start < end) {
+            draw.selection(textX + font().width(shown.substring(0, start)), textY - 1,
+                    textX + font().width(shown.substring(0, end)) - 1, textY + 1 + font().lineHeight);
         }
     }
 

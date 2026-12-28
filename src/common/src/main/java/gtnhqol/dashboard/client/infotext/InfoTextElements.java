@@ -7,6 +7,7 @@ import gtnhqol.dashboard.hud.HudBounds;
 import gtnhqol.dashboard.hud.HudElement;
 import gtnhqol.dashboard.hud.HudLayout;
 import gtnhqol.dashboard.hud.HudRegistry;
+import gtnhqol.dashboard.infotext.IgiConverter;
 import gtnhqol.dashboard.infotext.InfoTags;
 import gtnhqol.dashboard.infotext.InfoTextBlock;
 import gtnhqol.dashboard.infotext.InfoTextIcon;
@@ -54,6 +55,7 @@ public final class InfoTextElements {
         InfoTextLine.width = InfoTextDraw::width;
         InfoTextLine.spaceWidth = () -> Draw.font().width(" ");
         InfoTextLine.icons = InfoTextIcons::find;
+        IgiConverter.translate = Compat::translate;
         VanillaInfoTags.register();
         PotionInfoTags.register();
         NearbyPlayerInfoTags.register();

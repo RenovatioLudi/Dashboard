@@ -6,6 +6,7 @@ import gtnhqol.dashboard.client.Compat;
 import gtnhqol.dashboard.client.Draw;
 import gtnhqol.dashboard.client.GuiHelpers;
 import gtnhqol.dashboard.client.Icons;
+import gtnhqol.dashboard.client.infotext.IgiImport;
 import gtnhqol.dashboard.client.infotext.InfoTextElements;
 import gtnhqol.dashboard.hud.HudBounds;
 import gtnhqol.dashboard.hud.HudLayout;
@@ -46,7 +47,7 @@ public final class InfoTextScreen extends DashboardScreen {
     private static final int BACKGROUND_TOP = 0xC0101010;
     private static final int BACKGROUND_BOTTOM = 0xD0101010;
     // Limits
-    private static final int MAX_LENGTH = 1000;
+    private static final int MAX_LENGTH = 10000;
     private static final int MAX_NAME_LENGTH = 32;
     private static final int MAX_LINES = 100;
     private static final int MAX_BLOCKS = 20;
@@ -75,6 +76,12 @@ public final class InfoTextScreen extends DashboardScreen {
     private int shownFirstRow;
     private int shownFirstLine;
     private boolean showSelectedBlock;
+    /** The other layouts' blocks while one is picked to copy, else null. */
+    private List<CopySource> copySources;
+    private String message;
+    private boolean messageFailed;
+    private String shownMessage;
+    private HudBounds messageBounds;
     private int rightX;
     private int rightWidth;
     private int separatorX;
@@ -131,15 +138,19 @@ public final class InfoTextScreen extends DashboardScreen {
             selectedId = blocks.isEmpty() ? null : blocks.keySet().iterator().next();
         }
 
-        // The two block buttons stay at the bottom, the list grows down towards them, then scrolls
+        // The block buttons stay at the bottom, the list grows down towards them, then scrolls
         int removeBlockY = height - BOTTOM_HEIGHT - GuiHelpers.BUTTON_HEIGHT;
         int newBlockY = removeBlockY - ROW_HEIGHT;
-        int roomForBlocks = newBlockY - GAP - TOP + ROW_HEIGHT - GuiHelpers.BUTTON_HEIGHT;
-        int visibleBlocks = Math.min(blocks.size(), Math.max(1, roomForBlocks / ROW_HEIGHT));
+        int importY = newBlockY - ROW_HEIGHT;
+        int copyY = importY - ROW_HEIGHT;
+        int roomForBlocks = copyY - GAP - TOP + ROW_HEIGHT - GuiHelpers.BUTTON_HEIGHT;
+        boolean copying = copySources != null;
+        int listSize = copying ? copySources.size() : blocks.size();
+        int visibleBlocks = Math.min(listSize, Math.max(1, roomForBlocks / ROW_HEIGHT));
         blocksScrollbar.place(MARGIN + BLOCK_LIST_WIDTH - Scrollbar.WIDTH, TOP,
-                visibleBlocks * ROW_HEIGHT - (ROW_HEIGHT - GuiHelpers.BUTTON_HEIGHT), blocks.size(), visibleBlocks);
+                visibleBlocks * ROW_HEIGHT - (ROW_HEIGHT - GuiHelpers.BUTTON_HEIGHT), listSize, visibleBlocks);
         blockIds = new ArrayList<>(blocks.keySet());
-        if (showSelectedBlock) {
+        if (showSelectedBlock && !copying) {
             blocksScrollbar.scrollTo(blockIds.indexOf(selectedId));
             showSelectedBlock = false;
         }
@@ -147,26 +158,48 @@ public final class InfoTextScreen extends DashboardScreen {
         int blockWidth = BLOCK_LIST_WIDTH - (blocksScrollbar.isNeeded() ? Scrollbar.WIDTH + 2 : 0);
         int y = TOP;
         for (int index = shownFirstBlock; index < shownFirstBlock + visibleBlocks; index++) {
-            String id = blockIds.get(index);
-            String name = getBlockName(id);
+            CopySource source = copying ? copySources.get(index) : null;
+            String id = copying ? null : blockIds.get(index);
+            String name = copying ? Compat.translate("dashboard.info_text.copy.entry", source.layout(), source.name())
+                    : getBlockName(id);
             Entry entry = addButton(MARGIN, y, blockWidth, name, wasRenaming -> {
-                selectedId = id;
-                linesScrollbar.scrollToTop();
+                if (source != null) {
+                    copyBlock(source);
+                } else {
+                    selectedId = id;
+                    linesScrollbar.scrollToTop();
+                }
             });
-            entry.widget.active = !id.equals(selectedId);
+            entry.widget.active = copying || !id.equals(selectedId);
             entry.tooltip = () -> CustomizeScreen.fitToWidth(name, blockWidth - LABEL_PADDING * 2).equals(name) ? null
                     : new ArrayList<>(List.of(name));
             y += ROW_HEIGHT;
         }
+        Entry layout = addButton(MARGIN, (TOP - GuiHelpers.BUTTON_HEIGHT) / 2, BLOCK_LIST_WIDTH,
+                Compat.translate("dashboard.info_text.layout", HudLayout.getActiveLayout(), HudLayout.LAYOUT_COUNT),
+                wasRenaming -> switchLayout());
+        layout.tooltip = () -> titledTooltip("layout");
+        boolean hasRoom = blocks.size() < MAX_BLOCKS;
+        Entry copy = addButton(MARGIN, copyY, BLOCK_LIST_WIDTH, translate(copying ? "copy.cancel" : "copy"),
+                wasRenaming -> toggleCopying());
+        copy.widget.active = copying || hasRoom;
+        copy.tooltip = () -> copySources == null ? titledTooltip("copy") : null;
+        Entry imports = addButton(MARGIN, importY, BLOCK_LIST_WIDTH, translate("import"), wasRenaming -> importIgi());
+        imports.widget.active = hasRoom && !copying;
+        imports.tooltip = () -> titledTooltip("import");
         addButton(MARGIN, newBlockY, BLOCK_LIST_WIDTH, translate("new_block"), wasRenaming -> addBlock())
-                .widget.active = blocks.size() < MAX_BLOCKS;
+                .widget.active = hasRoom && !copying;
         addButton(MARGIN, removeBlockY, BLOCK_LIST_WIDTH, translate("remove_block"), wasRenaming -> removeBlock())
-                .widget.active = selectedId != null;
+                .widget.active = selectedId != null && !copying;
         String done = Compat.translate("dashboard.editor.button.done");
         int doneWidth = getButtonWidth(done, BOTTOM_BUTTON_WIDTH);
         addButton(width / 2 - doneWidth / 2,
                 height - BOTTOM_HEIGHT + (BOTTOM_HEIGHT - GuiHelpers.BUTTON_HEIGHT) / 2, doneWidth, done,
                 wasRenaming -> onClose());
+
+        int messageWidth = width / 2 - doneWidth / 2 - GAP - MARGIN;
+        messageBounds = new HudBounds(MARGIN, height - BOTTOM_HEIGHT, messageWidth, BOTTOM_HEIGHT);
+        shownMessage = message != null ? CustomizeScreen.fitToWidth(message, messageWidth) : null;
 
         rightX = MARGIN + BLOCK_LIST_WIDTH + GAP * 2;
         rightWidth = width - rightX - MARGIN;
@@ -484,6 +517,82 @@ public final class InfoTextScreen extends DashboardScreen {
         selectedId = null;
     }
 
+    /** Adds the blocks and shows the first one, or tells why nothing was added. */
+    private void importIgi() {
+        try {
+            IgiImport.Result result = IgiImport.importFiles(MAX_BLOCKS);
+            showBlock(result.ids().get(0));
+            showMessage(result.message(), false);
+        } catch (IgiImport.Failure e) {
+            showMessage(e.getMessage(), true);
+        }
+    }
+
+    /** Shows the next layout's blocks from the first, back with shift. */
+    private void switchLayout() {
+        HudLayout.switchLayout(shift() ? -1 : 1);
+        histories.clear();
+        copySources = null;
+        selectedId = null;
+        message = null;
+        blocksScrollbar.scrollToTop();
+        linesScrollbar.scrollToTop();
+    }
+
+    /** Lists the other layouts' blocks to pick one, or goes back to this layout's. */
+    private void toggleCopying() {
+        if (copySources != null) {
+            copySources = null;
+            return;
+        }
+        List<CopySource> sources = new ArrayList<>();
+        for (int layout = 1; layout <= HudLayout.LAYOUT_COUNT; layout++) {
+            if (layout == HudLayout.getActiveLayout()) {
+                continue;
+            }
+            for (Map.Entry<String, InfoTextBlock> entry : HudLayout.getInfoTextBlocks(layout).entrySet()) {
+                sources.add(new CopySource(layout, entry.getKey(),
+                        InfoTextElements.getName(entry.getKey(), entry.getValue())));
+            }
+        }
+        if (sources.isEmpty()) {
+            showMessage(translate("copy.none"), true);
+            return;
+        }
+        copySources = sources;
+        blocksScrollbar.scrollToTop();
+    }
+
+    private void copyBlock(CopySource source) {
+        copySources = null;
+        String id = HudLayout.copyInfoTextBlock(source.layout(), source.id());
+        if (id == null) {
+            return;
+        }
+        showBlock(id);
+        showMessage(Compat.translate("dashboard.info_text.copy.done", source.name(), source.layout()), false);
+    }
+
+    private void showBlock(String id) {
+        selectedId = id;
+        showSelectedBlock = true;
+        linesScrollbar.scrollToTop();
+    }
+
+    /** At the bottom left, in red when something could not be done. */
+    private void showMessage(String text, boolean failed) {
+        message = text;
+        messageFailed = failed;
+    }
+
+    /** A key's tooltip title, then its content. */
+    private static List<String> titledTooltip(String key) {
+        List<String> lines = new ArrayList<>();
+        lines.add(translate(key + ".tooltip"));
+        addGrayLines(lines, translate(key + ".tooltip.content"));
+        return lines;
+    }
+
     private String getBlockName(String id) {
         return InfoTextElements.getName(id, blocks.get(id));
     }
@@ -683,6 +792,14 @@ public final class InfoTextScreen extends DashboardScreen {
     @Override
     protected void wheel(int mouseX, int mouseY, int direction) {
         InfoTextListBox<?> box = getOpenBox();
+        if (shift()) {
+            for (RowField field : rowFields) {
+                if (field.bounds.contains(mouseX, mouseY)) {
+                    field.box.scroll(-direction);
+                    return;
+                }
+            }
+        }
         if (mouseX < rightX - GAP) {
             blocksScrollbar.scroll(-direction);
         } else if (box != null && box.contains(mouseX, mouseY)) {
@@ -728,7 +845,16 @@ public final class InfoTextScreen extends DashboardScreen {
                         entry.widget.getY() + GuiHelpers.BUTTON_HEIGHT / 2, color);
             }
         }
+        if (shownMessage != null) {
+            draw.text(shownMessage, messageBounds.x,
+                    CustomizeScreen.textY(messageBounds.y + (BOTTOM_HEIGHT - GuiHelpers.BUTTON_HEIGHT) / 2),
+                    messageFailed ? Colors.TEXT_UNKNOWN : Colors.TEXT, false);
+        }
         List<String> tooltip = getTooltip(block, mouseX, mouseY);
+        if (tooltip == null && shownMessage != null && !shownMessage.equals(message)
+                && messageBounds.contains(mouseX, mouseY)) {
+            tooltip = new ArrayList<>(List.of(message));
+        }
         if (tooltip != null) {
             GuiHelpers.wrapTooltip(tooltip, mouseX, width);
             draw.startLayer();
@@ -893,6 +1019,10 @@ public final class InfoTextScreen extends DashboardScreen {
     @Override
     public boolean isPauseScreen() {
         return parent != null && parent.isPauseScreen();
+    }
+
+    /** A block of another layout that can be copied. */
+    private record CopySource(int layout, String id, String name) {
     }
 
     /** A button with what it does. */

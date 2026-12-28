@@ -511,8 +511,18 @@ public final class HudLayout {
 
     /** The active layout's Info Text blocks, by element id. */
     public static Map<String, InfoTextBlock> getInfoTextBlocks() {
+        return findInfoTextBlocks(getStates());
+    }
+
+    /** Any layout's blocks. The others are read from their files, which are up to date since only one is loaded. */
+    public static Map<String, InfoTextBlock> getInfoTextBlocks(int layout) {
+        Map<String, HudElementState> active = getStates();
+        return findInfoTextBlocks(layout == loadedLayout ? active : load(layout));
+    }
+
+    private static Map<String, InfoTextBlock> findInfoTextBlocks(Map<String, HudElementState> layoutStates) {
         Map<String, InfoTextBlock> blocks = new LinkedHashMap<>();
-        for (Map.Entry<String, HudElementState> entry : getStates().entrySet()) {
+        for (Map.Entry<String, HudElementState> entry : layoutStates.entrySet()) {
             // On any other element a block typed by hand would clash with that element
             if (entry.getValue().infoText != null && entry.getKey().startsWith(INFO_TEXT_PREFIX)) {
                 blocks.put(entry.getKey(), entry.getValue().infoText);
@@ -523,13 +533,58 @@ public final class HudLayout {
 
     /** An empty block with the first free number. Returns its element id. */
     public static String addInfoTextBlock() {
+        HudElementState state = new HudElementState();
+        state.infoText = new InfoTextBlock();
+        return putInfoTextBlock(state);
+    }
+
+    /**
+     * Copies another layout's block into the active one, placed and styled the same. Attachments and avoid choices are
+     * about that layout's elements, so they are left out. Null when the block is gone.
+     */
+    public static String copyInfoTextBlock(int layout, String id) {
+        HudElementState from = load(layout).get(id);
+        if (from == null || from.infoText == null) {
+            return null;
+        }
+        HudElementState copy = GSON.fromJson(GSON.toJsonTree(from), HudElementState.class);
+        if (copy.attachedTo != null && copy.attachedTo.startsWith(INFO_TEXT_PREFIX)) {
+            copy.attachedTo = null;
+            copy.moved = false;
+        }
+        if (copy.avoid != null) {
+            String[] avoid = Arrays.stream(copy.avoid)
+                    .filter(other -> !other.startsWith(INFO_TEXT_PREFIX))
+                    .toArray(String[]::new);
+            copy.avoid = avoid.length > 0 ? avoid : null;
+        }
+        return putInfoTextBlock(copy);
+    }
+
+    /**
+     * Pins the block to a screen edge or the center, from 0 to 1 on each side, moved from there by the offsets, at a
+     * size like {@link #getSizeStep}. Written straight into its state, since a new block is not an element until the
+     * layout listeners run.
+     */
+    public static void pinInfoTextBlock(String id, float anchorX, float anchorY, int offsetX, int offsetY,
+            int sizeStep) {
+        HudElementState state = getStates().get(id);
+        state.moved = true;
+        state.anchorX = anchorX;
+        state.anchorY = anchorY;
+        state.offsetX = offsetX;
+        state.offsetY = offsetY;
+        state.sizeStep = sizeStep == 0 ? null : sizeStep;
+        markChanged();
+    }
+
+    /** Under the first free number. */
+    private static String putInfoTextBlock(HudElementState state) {
         int number = 1;
         while (getStates().containsKey(INFO_TEXT_PREFIX + number)) {
             number++;
         }
         String id = INFO_TEXT_PREFIX + number;
-        HudElementState state = new HudElementState();
-        state.infoText = new InfoTextBlock();
         getStates().put(id, state);
         markChanged();
         return id;
@@ -571,8 +626,22 @@ public final class HudLayout {
 
     /** Cycles to the next layout. */
     public static void switchToNextLayout() {
-        DashboardConfig.get().activeLayout = getActiveLayout() % LAYOUT_COUNT + 1;
+        switchLayout(1);
+    }
+
+    /** Cycles the layouts, back with a step of -1, and keeps the choice. */
+    public static void switchLayout(int step) {
+        DashboardConfig.get().activeLayout = Math.floorMod(getActiveLayout() - 1 + step, LAYOUT_COUNT) + 1;
         DashboardConfig.save();
+        getStates();
+    }
+
+    /**
+     * Makes another layout the active one for changes made in the background, without keeping that choice. Switching
+     * back saves the changes, like a switch by key does.
+     */
+    public static void loadLayout(int layout) {
+        DashboardConfig.get().activeLayout = layout;
         getStates();
     }
 
@@ -606,7 +675,7 @@ public final class HudLayout {
             }
             changed = false;
             loadedLayout = layout;
-            states = load();
+            states = load(layout);
             if (switched) {
                 HudRegistry.notifyLayoutChanged();
             }
@@ -614,8 +683,8 @@ public final class HudLayout {
         return states;
     }
 
-    private static Map<String, HudElementState> load() {
-        File file = getFile(loadedLayout);
+    private static Map<String, HudElementState> load(int layout) {
+        File file = getFile(layout);
         if (file.isFile()) {
             try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
                 Map<String, HudElementState> loaded = readStates(reader);
