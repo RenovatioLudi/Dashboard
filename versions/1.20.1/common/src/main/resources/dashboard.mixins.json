@@ -15,6 +15,7 @@
     "ContextualBarMixin",
     "CrosshairMixin",
     "ExperienceLevelMixin",
+    "FoodDataAccessor",
     "GuiAccessor",
     "HeldItemMixin",
     "HotbarNumbersMixin",
