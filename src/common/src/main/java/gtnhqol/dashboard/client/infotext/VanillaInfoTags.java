@@ -775,7 +775,8 @@ final class VanillaInfoTags {
     private static String getResourcePack() {
         List<Pack> picked = new ArrayList<>(Minecraft.getInstance().getResourcePackRepository().getSelectedPacks());
         for (int i = picked.size() - 1; i >= 0; i--) {
-            if (!picked.get(i).isRequired()) {
+            // NeoForge lists every mod's own pack, as mod/<id>, which is not one you picked
+            if (!picked.get(i).isRequired() && !picked.get(i).getId().startsWith("mod/")) {
                 return picked.get(i).getTitle().getString();
             }
         }

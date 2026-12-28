@@ -1,7 +1,9 @@
 package gtnhqol.dashboard.server;
 
 import gtnhqol.dashboard.mixin.ChunkMapAccessor;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
@@ -27,7 +29,7 @@ public enum ServerTag {
     DIMENSION_MSPT("dimension_mspt", "server", 0.1, Access.DEBUG, false,
             player -> getMspt(((TickTimed) getLevel(player)).dashboard$getTickTimes())),
     SERVER_CHUNKS("server_chunks", "server", 1, Access.DEBUG, false,
-            player -> getLevel(player).getChunkSource().getLoadedChunksCount()),
+            player -> countChunks(getLevel(player))),
     SERVER_ENTITIES("server_entities", "server", 1, Access.DEBUG, false, player -> countEntities(getLevel(player))),
     SERVER_TILE_ENTITIES("server_tile_entities", "server", 1, Access.DEBUG, false,
             player -> countBlockEntities(getLevel(player))),
@@ -165,17 +167,31 @@ public enum ServerTag {
         return count;
     }
 
+    /** The chunks that are fully loaded, without the half generated ones around them. */
+    private static int countChunks(ServerLevel level) {
+        return getLoadedChunks(level).size();
+    }
+
     /** Every loaded one, not only those that tick, so chests count too. */
     private static int countBlockEntities(ServerLevel level) {
-        ServerChunkCache chunks = level.getChunkSource();
         int count = 0;
-        for (long position : ((ChunkMapAccessor) chunks.chunkMap).dashboard$getVisibleChunkMap().keySet().toLongArray()) {
-            LevelChunk chunk = chunks.getChunkNow(ChunkPos.getX(position), ChunkPos.getZ(position));
-            if (chunk != null) {
-                count += chunk.getBlockEntities().size();
-            }
+        for (LevelChunk chunk : getLoadedChunks(level)) {
+            count += chunk.getBlockEntities().size();
         }
         return count;
+    }
+
+    private static List<LevelChunk> getLoadedChunks(ServerLevel level) {
+        ServerChunkCache chunks = level.getChunkSource();
+        List<LevelChunk> loaded = new ArrayList<>();
+        for (long position : ((ChunkMapAccessor) chunks.chunkMap).dashboard$getVisibleChunkMap().keySet()
+                .toLongArray()) {
+            LevelChunk chunk = chunks.getChunkNow(ChunkPos.getX(position), ChunkPos.getZ(position));
+            if (chunk != null) {
+                loaded.add(chunk);
+            }
+        }
+        return loaded;
     }
 
     private static long getMemoryUsed() {
