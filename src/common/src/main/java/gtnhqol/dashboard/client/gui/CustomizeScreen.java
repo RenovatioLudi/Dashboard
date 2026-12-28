@@ -454,6 +454,8 @@ public final class CustomizeScreen extends DashboardScreen {
                             : wrap(Crosshairs.getSize() - 1 + clickStep(), Crosshairs.MAX_SIZE) + 1;
                     changed();
                 });
+        // Its few letters fit the small button, which the margin the other labels get would cut to "..."
+        sizeButton.widget.setMessage(Component.literal("x" + size));
         sizeButton.tooltip = () -> lines("dashboard.customize.crosshair_size");
         listLines.add(new Line(null, styleButton, sizeButton) {
             @Override
