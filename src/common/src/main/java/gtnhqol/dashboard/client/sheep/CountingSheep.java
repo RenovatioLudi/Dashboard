@@ -10,6 +10,8 @@ import java.util.Random;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -66,6 +68,8 @@ public final class CountingSheep {
     private static Flock flock;
     private static Button sleepButton;
     private static boolean stayingAwake;
+    /** The button was clicked, which took the typing from the chat box. */
+    private static boolean buttonClicked;
 
     private CountingSheep() {
     }
@@ -92,7 +96,10 @@ public final class CountingSheep {
         }
         if (canStayAwake) {
             sleepButton = Button.builder(Component.translatable("dashboard.counting_sheep.sleep"),
-                    button -> goToSleep())
+                    button -> {
+                        goToSleep();
+                        buttonClicked = true;
+                    })
                     .bounds((screen.width - BUTTON_WIDTH) / 2, screen.height - BUTTON_BOTTOM, BUTTON_WIDTH, 20)
                     .build();
             sleepButton.active = stayingAwake;
@@ -104,6 +111,11 @@ public final class CountingSheep {
     public static void draw(Draw draw, int width, int height) {
         if (flock == null) {
             return;
+        }
+        if (buttonClicked) {
+            // Here and not on the click, after which the game still hands the button the focus
+            buttonClicked = false;
+            typeInChatAgain();
         }
         flock.draw(draw, width, height);
         if (stayingAwake && flock.isDone()) {
@@ -130,11 +142,21 @@ public final class CountingSheep {
             sleepButton = null;
             comingTonight = false;
             stayingAwake = false;
+            buttonClicked = false;
         }
     }
 
     public static boolean isCounting() {
         return flock != null;
+    }
+
+    /** So you can still chat while you wait for others to lie down. */
+    private static void typeInChatAgain() {
+        for (GuiEventListener child : rolledFor.children()) {
+            if (child instanceof EditBox chatBox) {
+                rolledFor.setFocused(chatBox);
+            }
+        }
     }
 
     private static void goToSleep() {
