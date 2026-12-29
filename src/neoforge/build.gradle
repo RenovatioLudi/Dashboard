@@ -48,6 +48,9 @@ configurations {
     runtimeClasspath.extendsFrom localRuntime
 }
 
+// A newer Mixin writes an injector's "at" as a list, which crashes older NeoForge builds, so compile against 0.15.4
+configurations.compileClasspath.resolutionStrategy.force 'net.fabricmc:sponge-mixin:0.15.4+mixin.0.8.7'
+
 dependencies {
 }
 
