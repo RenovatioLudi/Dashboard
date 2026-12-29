@@ -4,7 +4,8 @@ A port of [Dashboard](https://github.com/GTNewHorizons/Dashboard) from GT New Ho
 (Forge and Fabric) and 1.21.1, 26.1.2, 26.2, 26.3 and 26.4 (NeoForge and Fabric). It is not affiliated with the
 GTNH team.
 
-Dashboard works on your client alone. A server that has it too can show [a few values only it knows](#server-values).
+Dashboard works on your client alone. A server that has it too can show [a few values only it knows](#server-values),
+and lets you [count sheep](#counting-sheep) for as long as you like.
 
 On 26.4, NeoForge 26.4.0.9-beta or newer is needed.
 
@@ -13,8 +14,8 @@ of its own, including your own text with live values. It can move, resize and hi
 
 ## Using it
 
-Bind **Open Dashboard HUD Editor** in Controls, under **Dashboard** (it has no key by default), and press that key in a
-world. Without a key, use the Config button in the mod list (Forge and NeoForge) or in Mod Menu (Fabric), then
+Press **Open HUD Editor** at the bottom of the Esc menu, or bind **Open Dashboard HUD Editor** in Controls, under
+**Dashboard** (it has no key by default). You can also use the Config button in the mod list (Forge and NeoForge) or in Mod Menu (Fabric), then
 **Open HUD Editor**.
 
 Hover over an element in the editor, then:
@@ -95,6 +96,13 @@ singleplayer world counts. Only the values your visible lines use are sent.
 - `debugTagsOpsOnly`: send those only to ops. Off by default.
 - `shareSeed`: send the seed, which also shows slime chunks, to everyone. Off by default. Ops, and everyone in
   singleplayer, get it anyway.
+
+### Counting Sheep
+
+Once in a while, 1 time in 100 by default, sheep jump over a fence while you lie in bed, and Dashboard counts them.
+With Dashboard on the server, the night is not skipped until you press **Go to Sleep** or all 100 sheep have jumped.
+Without it, the sheep show until the night is skipped as usual. The config screen turns it off or changes the chance,
+and also turns off the button in the Esc menu.
 
 ### Other mods' HUD
 

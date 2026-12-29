@@ -4,6 +4,7 @@ import gtnhqol.dashboard.Dashboard;
 import gtnhqol.dashboard.server.DashboardNetwork;
 import gtnhqol.dashboard.server.ServerConfig;
 import gtnhqol.dashboard.server.ServerTagSender;
+import gtnhqol.dashboard.server.StayAwake;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -31,6 +32,8 @@ public final class NeoForgeCommon {
                     (message, context) -> ServerTagSender.subscribe((ServerPlayer) context.player(), message.names()));
             registrar.playToClient(DashboardNetwork.Values.TYPE, DashboardNetwork.Values.CODEC,
                     (message, context) -> DashboardNetwork.receiver.accept(message.values()));
+            registrar.playToServer(DashboardNetwork.Awake.TYPE, DashboardNetwork.Awake.CODEC,
+                    (message, context) -> StayAwake.set((ServerPlayer) context.player(), message.stayAwake()));
         });
         DashboardNetwork.playerListens = player -> player.connection.hasChannel(DashboardNetwork.Values.TYPE);
         DashboardNetwork.sendToPlayer = (player, message) -> PacketDistributor.sendToPlayer(player, message);

@@ -32,6 +32,7 @@ public final class ServerTagSender {
     /** Called by the loader when a server starts, which is your own world's in singleplayer. */
     public static void onServerStarted() {
         SUBSCRIPTIONS.clear();
+        StayAwake.clear();
         ServerTag.onServerStarted();
         ServerConfig.reload();
     }
@@ -61,6 +62,7 @@ public final class ServerTagSender {
 
     /** Called by the loader at the end of every server tick. */
     public static void onServerTick(MinecraftServer server) {
+        StayAwake.onServerTick(server);
         if (SUBSCRIPTIONS.isEmpty() || ++ticks % SEND_EVERY_TICKS != 0) {
             return;
         }

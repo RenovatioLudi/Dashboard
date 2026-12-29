@@ -4,6 +4,10 @@ import com.mojang.blaze3d.platform.InputConstants;
 import gtnhqol.dashboard.Dashboard;
 import gtnhqol.dashboard.client.Keys;
 import gtnhqol.dashboard.server.DashboardNetwork;
+//#if >=26.1.2
+import gtnhqol.dashboard.client.sheep.SheepPictureRenderer;
+import net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry;
+//#endif
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -42,6 +46,11 @@ public final class FabricClient implements ClientModInitializer {
         //#if >=26.1.2
         FabricHud.register();
         //#endif
+        //#if 26.1.2
+        PictureInPictureRendererRegistry.register(context -> new SheepPictureRenderer(context.bufferSource()));
+        //#elif >=26.2
+        PictureInPictureRendererRegistry.register(context -> new SheepPictureRenderer());
+        //#endif
         registerNetwork();
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
@@ -70,11 +79,19 @@ public final class FabricClient implements ClientModInitializer {
             message.write(buffer);
             ClientPlayNetworking.send(DashboardNetwork.SUBSCRIBE, buffer);
         };
+        DashboardNetwork.canStayAwake = () -> ClientPlayNetworking.canSend(DashboardNetwork.STAY_AWAKE);
+        DashboardNetwork.sendStayAwake = message -> {
+            FriendlyByteBuf buffer = PacketByteBufs.create();
+            message.write(buffer);
+            ClientPlayNetworking.send(DashboardNetwork.STAY_AWAKE, buffer);
+        };
         //#else
         ClientPlayNetworking.registerGlobalReceiver(DashboardNetwork.Values.TYPE,
                 (message, context) -> DashboardNetwork.receiver.accept(message.values()));
         DashboardNetwork.serverListens = () -> ClientPlayNetworking.canSend(DashboardNetwork.Subscribe.TYPE);
         DashboardNetwork.sendToServer = ClientPlayNetworking::send;
+        DashboardNetwork.canStayAwake = () -> ClientPlayNetworking.canSend(DashboardNetwork.Awake.TYPE);
+        DashboardNetwork.sendStayAwake = ClientPlayNetworking::send;
         //#endif
     }
 

@@ -10,6 +10,9 @@ First release of the port.
   item pickups and pictures, with their settings.
 - Info Text: your own text on the HUD, with live values, conditions, colors, icons, rounding, Roman numerals and click
   to copy in chat. Its editor can switch and copy layouts and import InGame Info XML files.
+- A button in the Esc menu that opens the editor.
+- Counting Sheep: now and then, sheep jump over a fence while you lie in bed. With Dashboard on the server, the night
+  waits until you press Go to Sleep or all 100 have jumped.
 - Server values such as TPS and the seed, when the server has Dashboard too. The server decides what it sends.
 - Other mods' HUD: move, resize and hide it like the rest, where the mod registers it with the loader. Jade and the
   Xaero's and JourneyMap minimaps work too.

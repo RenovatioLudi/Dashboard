@@ -48,6 +48,9 @@ public final class ForgeEntry {
             DashboardNetwork.serverListens = () -> Minecraft.getInstance().getConnection() != null
                     && ForgeNetwork.CHANNEL.isRemotePresent(Minecraft.getInstance().getConnection().getConnection());
             DashboardNetwork.sendToServer = ForgeNetwork.CHANNEL::sendToServer;
+            DashboardNetwork.canStayAwake = () -> Minecraft.getInstance().getConnection() != null && ForgeNetwork
+                    .SHEEP_CHANNEL.isRemotePresent(Minecraft.getInstance().getConnection().getConnection());
+            DashboardNetwork.sendStayAwake = ForgeNetwork.SHEEP_CHANNEL::sendToServer;
             StatusEffects.effectShown = effect -> IClientMobEffectExtensions.of(effect).isVisibleInGui(effect);
             ModLoadingContext.get().registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,
                     () -> new ConfigScreenHandler.ConfigScreenFactory(

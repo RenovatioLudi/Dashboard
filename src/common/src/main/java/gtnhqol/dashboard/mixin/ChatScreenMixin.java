@@ -20,6 +20,8 @@ import net.minecraft.client.input.MouseButtonEvent;
 //#endif
 //#if >=26.1.2
 import gtnhqol.dashboard.client.Hud;
+import gtnhqol.dashboard.client.sheep.CountingSheep;
+import net.minecraft.client.gui.screens.InBedChatScreen;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 //#endif
 
@@ -72,6 +74,15 @@ public abstract class ChatScreenMixin {
     //#endif
     //#if 26.1.2 26.2 26.3
 
+    /** Before the in-bed screen draws, so its buttons stay on top. It draws as a chat screen. */
+    @Inject(method = "extractRenderState", at = @At("HEAD"))
+    private void dashboard$sheep(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick,
+            CallbackInfo ci) {
+        if ((Object) this instanceof InBedChatScreen) {
+            CountingSheep.draw(new Draw(graphics), graphics.guiWidth(), graphics.guiHeight());
+        }
+    }
+
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void dashboard$imageOutline(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick,
             CallbackInfo ci) {
@@ -79,6 +90,14 @@ public abstract class ChatScreenMixin {
         ChatCopyControls.draw(new Draw(graphics), mouseX, mouseY);
     }
     //#elif >=26.4
+
+    /** Before the in-bed screen draws, so its buttons stay on top. It draws as a chat screen. */
+    @Inject(method = "extractRenderState", at = @At("HEAD"))
+    private void dashboard$sheep(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        if ((Object) this instanceof InBedChatScreen) {
+            CountingSheep.draw(new Draw(graphics), graphics.guiWidth(), graphics.guiHeight());
+        }
+    }
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void dashboard$imageOutline(GuiGraphicsExtractor graphics, CallbackInfo ci) {

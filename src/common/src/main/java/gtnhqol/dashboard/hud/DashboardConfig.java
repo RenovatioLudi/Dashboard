@@ -19,6 +19,9 @@ public final class DashboardConfig {
     public boolean showPreview = false;
     public boolean showLabels = true;
     public boolean showPositions = false;
+    public boolean escMenuButton = true;
+    public boolean countingSheep = true;
+    public int countingSheepChance = 1;
     public String[] shownEditorMods = { "minecraft", "dashboard" };
     public boolean avoidOverlap = false;
     public boolean avoidOverlapAuto = false;

@@ -3,6 +3,7 @@ package gtnhqol.dashboard.forge;
 import gtnhqol.dashboard.server.DashboardNetwork;
 import gtnhqol.dashboard.server.ServerConfig;
 import gtnhqol.dashboard.server.ServerTagSender;
+import gtnhqol.dashboard.server.StayAwake;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
@@ -21,6 +22,11 @@ final class ForgeNetwork {
             new ResourceLocation("dashboard", "server_values"), () -> PROTOCOL,
             NetworkRegistry.acceptMissingOr(PROTOCOL), NetworkRegistry.acceptMissingOr(PROTOCOL));
 
+    /** A channel of its own, so either side can have a Dashboard without Counting Sheep. */
+    static final SimpleChannel SHEEP_CHANNEL = NetworkRegistry.newSimpleChannel(
+            new ResourceLocation("dashboard", "stay_awake"), () -> PROTOCOL,
+            NetworkRegistry.acceptMissingOr(PROTOCOL), NetworkRegistry.acceptMissingOr(PROTOCOL));
+
     private ForgeNetwork() {
     }
 
@@ -36,6 +42,11 @@ final class ForgeNetwork {
                 .encoder(DashboardNetwork.Values::write)
                 .decoder(DashboardNetwork.Values::read)
                 .consumerMainThread((message, context) -> DashboardNetwork.receiver.accept(message.values()))
+                .add();
+        SHEEP_CHANNEL.messageBuilder(DashboardNetwork.Awake.class, 0, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(DashboardNetwork.Awake::write)
+                .decoder(DashboardNetwork.Awake::read)
+                .consumerMainThread((message, context) -> StayAwake.set(context.get().getSender(), message.stayAwake()))
                 .add();
         DashboardNetwork.playerListens = player -> CHANNEL.isRemotePresent(player.connection.connection);
         DashboardNetwork.sendToPlayer = (player, message) -> CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),

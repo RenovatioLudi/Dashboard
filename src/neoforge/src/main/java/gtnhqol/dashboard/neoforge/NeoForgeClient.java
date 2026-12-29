@@ -22,6 +22,9 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientMobEffectExtensions;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 //#if >=26.1.2
+import gtnhqol.dashboard.client.sheep.SheepPicture;
+import gtnhqol.dashboard.client.sheep.SheepPictureRenderer;
+import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 //#endif
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
@@ -61,10 +64,16 @@ public final class NeoForgeClient {
         NeoForgeHud.register();
         DashboardNetwork.serverListens = () -> Minecraft.getInstance().getConnection() != null
                 && Minecraft.getInstance().getConnection().hasChannel(DashboardNetwork.Subscribe.TYPE);
+        DashboardNetwork.canStayAwake = () -> Minecraft.getInstance().getConnection() != null
+                && Minecraft.getInstance().getConnection().hasChannel(DashboardNetwork.Awake.TYPE);
         //#if 1.21.1
         DashboardNetwork.sendToServer = message -> PacketDistributor.sendToServer(message);
+        DashboardNetwork.sendStayAwake = message -> PacketDistributor.sendToServer(message);
         //#else
         DashboardNetwork.sendToServer = message -> ClientPacketDistributor.sendToServer(message);
+        DashboardNetwork.sendStayAwake = message -> ClientPacketDistributor.sendToServer(message);
+        modBus.addListener((RegisterPictureInPictureRenderersEvent e) ->
+                e.register(SheepPicture.class, SheepPictureRenderer::new));
         //#endif
         container.registerExtensionPoint(IConfigScreenFactory.class,
                 (IConfigScreenFactory) (mod, parent) -> new DashboardConfigScreen(parent));

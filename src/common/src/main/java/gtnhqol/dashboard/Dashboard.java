@@ -9,6 +9,7 @@ import gtnhqol.dashboard.client.ModHud;
 import gtnhqol.dashboard.client.PickupFeed;
 import gtnhqol.dashboard.client.infotext.InfoTextElements;
 import gtnhqol.dashboard.client.VanillaHudElements;
+import gtnhqol.dashboard.client.sheep.CountingSheep;
 import gtnhqol.dashboard.client.gui.GuiHudEditor;
 import gtnhqol.dashboard.hud.HudEnv;
 import gtnhqol.dashboard.hud.HudLayout;
@@ -48,6 +49,7 @@ public final class Dashboard {
     /** Called at the end of every client tick. */
     public static void onClientTick() {
         InfoTextElements.tick();
+        CountingSheep.tick();
         if (Minecraft.getInstance().level == null) {
             PickupFeed.clear();
         }
