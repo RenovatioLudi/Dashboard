@@ -2,7 +2,7 @@
 
 [![CurseForge downloads](https://cf.way2muchnoise.eu/1899403.svg)](https://www.curseforge.com/minecraft/mc-mods/dashboard-modern)
 
-A port of [Dashboard](https://github.com/GTNewHorizons/Dashboard) from GT New Horizons (Minecraft 1.7.10) to 1.20.1
+A port of [Dashboard](https://github.com/GTNewHorizons/Dashboard) (Minecraft 1.7.10) to 1.20.1
 (Forge and Fabric) and 1.21.1, 26.1.2, 26.2, 26.3 and 26.4 (NeoForge and Fabric). It is not affiliated with the
 GTNH team.
 
