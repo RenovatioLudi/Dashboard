@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+- Added the original mod's built-in picture, Ethel the Cat. It is hidden until you unhide it under Elements.
+- The description in the mod list now names the original mod.
+
 ## 0.2.0
 First release of the port.
 

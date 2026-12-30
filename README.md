@@ -65,7 +65,7 @@ The editor's **Customize** button opens the look settings:
 - **Armor** shows each piece you wear, and its durability if you want it.
 - **Item Pickups** lists what you just picked up.
 - **Pictures:** every PNG in `config/dashboard/images/` becomes an element you can place. An `images.json` in the same
-  folder can set a picture's name, size, position, opacity and animation. Resource packs can add pictures too. In chat,
+  folder can set a picture's name, size, position, opacity and animation. Resource packs can add pictures too, and one comes built in: Ethel the Cat, hidden until you unhide it. In chat,
   scroll over a picture to zoom and drag to look around. **Show/Hide Pictures** in Controls has no key by default.
 
 Inventory, armor and item pickups start hidden. Right-click them in the editor to show them.
