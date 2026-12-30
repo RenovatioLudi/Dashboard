@@ -47,7 +47,7 @@ own keys, and **D** hides the menu.
 
 The editor's **Customize** button opens the look settings:
 
-- **Bars:** the original's three themes for health, armor, food, air, mount health, experience, horse jump and boss
+- **Bars:** the original's seven themes for health, armor, food, air, mount health, experience, horse jump and boss
   bars, the side each bar fills from, and a number next to each bar. Resource packs made for the original's themes work.
 - **Crosshair:** the original's crosshair shapes, at 1x to 5x size.
 - **Hotbar:** numbers on the slots, showing the bound key or the slot number.
@@ -82,8 +82,16 @@ In the Info Text editor you can also switch layouts and copy blocks from another
 Put `|copy` after a value, as in `{x|copy}`, and clicking it while the chat is open copies it. Shift-click copies the
 whole line.
 
+Put `|run=` and a command after a value or an icon, as in `{"Home"|run=/home}`, to make a button that runs it. Open
+the chat and click it. The command runs as if you had typed it.
+
 **Import IGI** in the Info Text editor turns InGame Info XML's `config/InGameInfoXML.cfg`, and the files in
 `config/InGameInfoXML/`, into Info Text blocks.
+
+### Guide
+
+With [GuideME](https://modrinth.com/mod/guideme) installed (Forge and NeoForge only), the original mod's guide is in
+the game. Type `/guidemec dashboard:guide open` to read it.
 
 ### Server values
 
@@ -131,6 +139,7 @@ You need Python 3, bash, git and JDKs 17, 21 and 25; Gradle downloads everything
 
 The original mod is [Dashboard](https://github.com/GTNewHorizons/Dashboard), written by Ranzu and contributors for
 GT New Horizons. The **Vanilla+** and **Neon Dreams** bar themes are by [Embri](https://github.com/Graymare).
+The **Lathe**, **Neonite** and **Pressurized Gas** themes are by Ender Non.
 
 ## License
 

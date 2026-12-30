@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0
+
+Brings the new features of the original mod's 1.0.40.
+
+- Info Text: put `|run=/command` after a value or an icon, and clicking it while the chat is open runs the command.
+- **Reset** in the HUD editor and **Remove block** in the Info Text editor now have to be held.
+- Four new bar themes by Ender Non: Lathe, Neonite, Neonite (alt) and Pressurized Gas.
+- Chinese (zh_CN) translation.
+- A guide to the mod, readable with [GuideME](https://modrinth.com/mod/guideme) on Forge and NeoForge.
+
 ## 0.2.1
 - Added the original mod's built-in picture, Ethel the Cat. It is hidden until you unhide it under Elements.
 - The description in the mod list now names the original mod.

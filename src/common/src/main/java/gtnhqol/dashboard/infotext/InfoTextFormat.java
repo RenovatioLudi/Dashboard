@@ -35,6 +35,7 @@ final class InfoTextFormat {
     private final boolean roman;
     private final UnaryOperator<String> textCase;
     private final boolean copyable;
+    private final String command;
     private final InfoTextMistake mistake;
 
     /** The formats read so far. */
@@ -48,6 +49,7 @@ final class InfoTextFormat {
         private boolean roman;
         private UnaryOperator<String> textCase = text -> text;
         private boolean copyable;
+        private String command;
 
         private void changeCase(UnaryOperator<String> next) {
             UnaryOperator<String> first = textCase;
@@ -66,6 +68,7 @@ final class InfoTextFormat {
         this.roman = read.roman;
         this.textCase = read.textCase;
         this.copyable = read.copyable;
+        this.command = read.command;
         this.mistake = mistake;
     }
 
@@ -94,6 +97,17 @@ final class InfoTextFormat {
         Builder read = new Builder();
         for (String typed : formats.split("\\|", -1)) {
             String name = typed.replace(" ", "");
+            if (name.startsWith("run=")) {
+                if (read.command != null) {
+                    return broken(new InfoTextMistake("two_commands"));
+                }
+                read.command = typed.substring(typed.indexOf('=') + 1).trim();
+                String mistake = findCommandMistake(read.command);
+                if (mistake != null) {
+                    return broken(new InfoTextMistake(mistake));
+                }
+                continue;
+            }
             if (name.startsWith("decimals=")) {
                 typedDecimals = readDecimals(name.substring("decimals=".length()));
                 if (typedDecimals == null) {
@@ -124,8 +138,23 @@ final class InfoTextFormat {
                 }
             }
         }
+        if (read.copyable && read.command != null) {
+            return broken(new InfoTextMistake("copy_and_run"));
+        }
         boolean typed = typedDecimals != null;
         return new InfoTextFormat(read, typed ? typedDecimals : defaultDecimals, typed, null);
+    }
+
+    /**
+     * Without a / at the start it would be a chat message, and servers kick players who send characters chat does not
+     * let you type. Null when the command is fine.
+     */
+    private static String findCommandMistake(String command) {
+        if (!command.startsWith("/") || command.length() == 1) {
+            return "bad_command";
+        }
+        // What vanilla's chat box lets you type
+        return command.chars().allMatch(c -> c != '\u00A7' && c >= ' ' && c != 127) ? null : "command_character";
     }
 
     /** Null unless a whole number from 0 to the most decimals. */
@@ -150,6 +179,11 @@ final class InfoTextFormat {
     /** Whether its value can be copied by clicking it in chat. */
     boolean isCopyable() {
         return copyable;
+    }
+
+    /** The command a click in chat runs, or null. */
+    String getCommand() {
+        return command;
     }
 
     /** Null while there is no value, or the number can not be written, like after dividing by zero. */

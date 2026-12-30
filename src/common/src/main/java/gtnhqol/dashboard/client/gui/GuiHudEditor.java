@@ -66,6 +66,8 @@ public class GuiHudEditor extends DashboardScreen {
     private final Map<Button, Runnable> actions = new IdentityHashMap<>();
     private final Map<Button, Toggle> toggles = new IdentityHashMap<>();
     private Button customizeButton;
+    private Button resetButton;
+    private final HoldButton resetHold = new HoldButton();
     private Button infoTextButton;
     private Button modsButton;
     private ModFilterDropdown modFilter;
@@ -118,7 +120,8 @@ public class GuiHudEditor extends DashboardScreen {
 
         List<Button> actionRow = new ArrayList<>();
         actionRow.add(button("done", this::onClose));
-        actionRow.add(button("reset", GuiHudEditor::resetShownMods));
+        resetButton = button("reset", GuiHudEditor::resetShownMods);
+        actionRow.add(resetButton);
         elementsButton = button("elements", () -> elementList.toggle());
         actionRow.add(elementsButton);
         modsButton = button("mods", () -> modFilter.toggle());
@@ -279,6 +282,9 @@ public class GuiHudEditor extends DashboardScreen {
             }
         }
 
+        if (resetHold.update(isOver(resetButton, mouseX, mouseY), isMouseDown(InputConstants.MOUSE_BUTTON_LEFT))) {
+            actions.get(resetButton).run();
+        }
         updateBoxes();
         if (modFilter.isOpen()) {
             modFilter.placeAt(modsButton, width, height);
@@ -329,6 +335,9 @@ public class GuiHudEditor extends DashboardScreen {
             for (Button button : row) {
                 renderWidget(draw, button, mouseX, mouseY, partialTick);
             }
+        }
+        if (!menuHidden) {
+            resetHold.draw(draw, resetButton);
         }
         draw.startLayer();
         if (modFilter.isOpen()) {
@@ -519,6 +528,11 @@ public class GuiHudEditor extends DashboardScreen {
                 lines.add(translate("button." + toggle.name + (toggle.on.getAsBoolean() ? ".on" : ".off")));
             }
         });
+        // Not while held, since it would cover the button filling up
+        if (!resetHold.isHeld() && isOver(resetButton, mouseX, mouseY)) {
+            lines.add(translate("reset_tooltip"));
+            lines.add(noteLine("reset_tooltip.locked"));
+        }
         if (isOver(customizeButton, mouseX, mouseY)) {
             lines.add(translate("customize_tooltip"));
             lines.add(noteLine("customize_tooltip.bars"));
@@ -929,8 +943,13 @@ public class GuiHudEditor extends DashboardScreen {
         Button button = findButtonAt(mouseX, mouseY);
         if (button != null) {
             if (isLeft(mouseButton)) {
-                Compat.playClick();
-                actions.get(button).run();
+                // Reset runs once held long enough, and clicks then
+                if (button == resetButton) {
+                    resetHold.start();
+                } else {
+                    Compat.playClick();
+                    actions.get(button).run();
+                }
             }
             return;
         }

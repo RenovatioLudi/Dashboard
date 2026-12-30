@@ -168,14 +168,22 @@ public final class InfoTextElements {
         return shown;
     }
 
-    /** What a click in chat would copy, and where it is on the screen. */
-    public record CopySpot(String text, HudBounds bounds) {
+    /**
+     * What a click in chat would copy or run, and where it is on the screen.
+     *
+     * @param command null for a value to copy
+     */
+    public record ClickSpot(String text, String command, HudBounds bounds) {
     }
 
-    /** The value with |copy at this spot on the screen, or the whole line it is in. Null when there is none. */
-    public static CopySpot findCopySpot(int mouseX, int mouseY, int screenWidth, int screenHeight,
+    /**
+     * The value with |copy or |run= at this spot on the screen. Null when there is none.
+     *
+     * @param wholeLine for a value with |copy, the line it is in instead
+     */
+    public static ClickSpot findClickSpot(int mouseX, int mouseY, int screenWidth, int screenHeight,
             boolean wholeLine) {
-        CopySpot found = null;
+        ClickSpot found = null;
         for (Block block : BLOCKS.values()) {
             if (block.text == null || !HudRegistry.shouldRender(block.element)) {
                 continue;
@@ -194,15 +202,14 @@ public final class InfoTextElements {
                 }
                 int lineWidth = shown.getWidth();
                 int x = getLineX(block.text, unscaled, lineWidth);
-                List<int[]> copyEdges = shown.getCopyEdges();
-                for (int i = 0; i < copyEdges.size(); i++) {
-                    int[] edges = copyEdges.get(i);
-                    HudBounds value = getScreenBounds(placed, scale, x + edges[0], y, edges[1] - edges[0]);
+                for (InfoTextLine.ClickPlace place : shown.getClickPlaces()) {
+                    HudBounds value = getScreenBounds(placed, scale, x + place.left(), y,
+                            place.right() - place.left());
                     if (value.contains(mouseX, mouseY)) {
-                        found = wholeLine
-                                ? new CopySpot(shown.getPlainText(),
+                        found = wholeLine && place.command() == null
+                                ? new ClickSpot(shown.getPlainText(), null,
                                         getScreenBounds(placed, scale, x, y, lineWidth))
-                                : new CopySpot(shown.getCopyText(i), value);
+                                : new ClickSpot(shown.getPlainText(place), place.command(), value);
                     }
                 }
                 y += LINE_HEIGHT;
@@ -250,9 +257,10 @@ public final class InfoTextElements {
                 ((InfoTextIcons.Drawn) shown.getIcon(i)).draw(draw, x + shown.getIconX(i), y);
             }
             if (inChat) {
-                // Under each value with |copy, without the gap after the last letter
-                for (int[] edges : shown.getCopyEdges()) {
-                    draw.fill(x + edges[0], y + 8, x + edges[1] - 1, y + 9, Colors.COPY_LINE);
+                // Under each value with |copy or |run=, without the gap after the last letter
+                for (InfoTextLine.ClickPlace place : shown.getClickPlaces()) {
+                    draw.fill(x + place.left(), y + 8, x + place.right() - 1, y + 9,
+                            place.command() != null ? Colors.RUN_LINE : Colors.COPY_LINE);
                 }
             }
             y += LINE_HEIGHT;

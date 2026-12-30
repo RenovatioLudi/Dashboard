@@ -41,6 +41,9 @@ public final class Colors {
     public static final int SYNTAX_MISTAKE = 0xFF5555;
     public static final int MISTAKE_BORDER = 0xFFFF5555;
     public static final int COPY_LINE = 0xFF55FFFF;
+    public static final int RUN_LINE = 0xFF55FF55;
+    /** Fills a button that only works while held. */
+    public static final int HOLD_FILL = 0x40EEEEEE;
 
     public static final int SCROLLBAR_TRACK = 0x50A0A0A0;
     public static final int SCROLLBAR_HANDLE = 0xFFE0E0E0;

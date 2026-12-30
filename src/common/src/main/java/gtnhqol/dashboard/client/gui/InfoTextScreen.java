@@ -97,6 +97,9 @@ public final class InfoTextScreen extends DashboardScreen {
     private boolean colorGridShown;
     private int focusLine = -1;
     private boolean rebuildNeeded;
+    /** Kept through rebuilds, since the click that starts the hold causes one. */
+    private final HoldButton removeHold = new HoldButton();
+    private Entry removeEntry;
     private int dragX;
 
     public InfoTextScreen(Screen parent) {
@@ -189,8 +192,11 @@ public final class InfoTextScreen extends DashboardScreen {
         imports.tooltip = () -> titledTooltip("import");
         addButton(MARGIN, newBlockY, BLOCK_LIST_WIDTH, translate("new_block"), wasRenaming -> addBlock())
                 .widget.active = hasRoom && !copying;
-        addButton(MARGIN, removeBlockY, BLOCK_LIST_WIDTH, translate("remove_block"), wasRenaming -> removeBlock())
-                .widget.active = selectedId != null && !copying;
+        removeEntry = addButton(MARGIN, removeBlockY, BLOCK_LIST_WIDTH, translate("remove_block"),
+                wasRenaming -> removeBlock());
+        removeEntry.widget.active = selectedId != null && !copying;
+        // Not while held, since it would cover the button filling up
+        removeEntry.tooltip = () -> removeHold.isHeld() ? null : titledTooltip("remove_block");
         String done = Compat.translate("dashboard.editor.button.done");
         int doneWidth = getButtonWidth(done, BOTTOM_BUTTON_WIDTH);
         addButton(width / 2 - doneWidth / 2,
@@ -659,11 +665,16 @@ public final class InfoTextScreen extends DashboardScreen {
             }
             for (Entry entry : buttons) {
                 if (entry.isOver(mouseX, mouseY) && (entry.widget.active || entry.clickableWhenGrey)) {
-                    Compat.playClick();
                     // Saved first, so Done keeps the name and switching blocks mid-rename can not rename the next one
                     boolean wasRenaming = renaming;
                     finishRename(true);
-                    entry.action.accept(wasRenaming);
+                    // Removing runs once held long enough, and clicks then
+                    if (entry == removeEntry) {
+                        removeHold.start();
+                    } else {
+                        Compat.playClick();
+                        entry.action.accept(wasRenaming);
+                    }
                     rebuildNeeded = true;
                     break;
                 }
@@ -822,6 +833,11 @@ public final class InfoTextScreen extends DashboardScreen {
                 field.box.drag(mouseX);
             }
         }
+        if (removeHold.update(removeEntry.isOver(mouseX, mouseY),
+                isMouseDown(InputConstants.MOUSE_BUTTON_LEFT))) {
+            removeEntry.action.accept(false);
+            rebuildNeeded = true;
+        }
         InfoTextListBox<?> openBox = getOpenBox();
         wantText(renaming || getFocusedField() != null || openBox != null && openBox.isSearching());
         draw.fillGradient(0, 0, width, height, BACKGROUND_TOP, BACKGROUND_BOTTOM);
@@ -845,6 +861,7 @@ public final class InfoTextScreen extends DashboardScreen {
                         entry.widget.getY() + GuiHelpers.BUTTON_HEIGHT / 2, color);
             }
         }
+        removeHold.draw(draw, removeEntry.widget);
         if (shownMessage != null) {
             draw.text(shownMessage, messageBounds.x,
                     CustomizeScreen.textY(messageBounds.y + (BOTTOM_HEIGHT - GuiHelpers.BUTTON_HEIGHT) / 2),
